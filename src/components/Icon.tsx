@@ -1,0 +1,17 @@
+interface IconProps {
+  name: string;
+  className?: string;
+  filled?: boolean;
+}
+
+export default function Icon({ name, className = "", filled = false }: IconProps) {
+  return (
+    <span
+      className={`material-symbols-rounded select-none ${className}`}
+      style={filled ? { fontVariationSettings: '"FILL" 1' } : undefined}
+      aria-hidden="true"
+    >
+      {name}
+    </span>
+  );
+}
