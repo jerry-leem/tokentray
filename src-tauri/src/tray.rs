@@ -8,6 +8,7 @@ use tauri::{
 pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let open_item = MenuItem::with_id(app, "open", "Open TokenTray", true, None::<&str>)?;
     let refresh_item = MenuItem::with_id(app, "refresh", "Refresh Data", true, None::<&str>)?;
+    let settings_item = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
     let language_item = MenuItem::with_id(app, "language", "Language", true, None::<&str>)?;
     let check_updates_item = MenuItem::with_id(
         app,
@@ -23,6 +24,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
         &[
             &open_item,
             &refresh_item,
+            &settings_item,
             &language_item,
             &check_updates_item,
             &separator,
@@ -69,6 +71,10 @@ fn handle_menu_event(app: &AppHandle, event: MenuEvent) {
     match event.id().as_ref() {
         "open" => show_main_window(app),
         "refresh" => emit_to_main(app, "tray-refresh"),
+        "settings" => {
+            show_main_window(app);
+            emit_to_main(app, "tray-open-settings");
+        }
         "language" => {
             show_main_window(app);
             emit_to_main(app, "tray-open-settings");

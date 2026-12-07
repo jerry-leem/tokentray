@@ -14,8 +14,8 @@
 | --- | --- | --- | --- |
 | Phase 1 | Scaffold, Icons & Tray | 완료 | Tauri v2, React/TS/Tailwind v4, Material Symbols, 트레이 및 닫기 시 숨기기 |
 | Phase 2 | Local Data Parser | 완료 | 읽기 전용 SQLite(v2 `session_message` + v1 `message`)·레거시 JSON·TPS/TTFT 파싱 및 57개 단위 테스트 |
-| Phase 3 | Analytics UI & Charts | 대기 | 다음 세션 시작 지점 (토큰·캐시 + TPS·TTFT 시각화 포함) |
-| Phase 4 | i18n | 대기 | 5개 언어 + Rust 트레이 메뉴 동기화 |
+| Phase 3 | Analytics UI & Charts | 완료 | Tauri IPC·로컬 설정 영속화, Recharts 대시보드·차트(토큰·캐시·TPS/TTFT·모델), 64개 테스트 |
+| Phase 4 | i18n | 대기 | 다음 세션 시작 지점 (5개 언어 + Rust 트레이 메뉴 동기화) |
 | Phase 5 | Updater & Release Pipeline | 대기 | `tauri-plugin-updater` + GitHub Actions (`jerry-leem/tokentray`) |
 
 ---
@@ -82,24 +82,46 @@
 
 ---
 
-## 다음 세션 인계 사항 (Phase 3: Analytics UI & Charts)
+## Phase 3: Analytics UI & Charts (완료)
 
-다음 세션에서는 **Phase 3 - Analytics UI & Charts**부터 시작합니다.
+### 완료 내역
+- **로컬 설정 영속화 (`src-tauri/src/settings.rs`)**:
+  - `AppSettings` 구조체(`customPath`, `language`, `camelCase` 직렬화)를 Tauri 앱 설정 디렉터리(`app_config_dir()/settings.json`)에 읽고 쓰는 `settings_file_path`, `load_settings_from_path`, `save_settings_to_path`, `load_settings`, `save_settings` 구현.
+  - 공백 문자열을 `None`으로 정규화(`normalized()`)하고 상위 디렉터리를 자동 생성. `tempfile` 기반 단위 테스트 7건 추가.
+- **Tauri IPC 커맨드 및 트레이 연동 (`src-tauri/src/lib.rs`, `src-tauri/src/tray.rs`)**:
+  - `get_analytics(filter, custom_path)`, `get_settings()`, `save_settings(settings)` IPC 커맨드 등록 (`custom_path` 미지정 시 저장된 설정의 `customPath` 사용).
+  - 트레이 메뉴에 `Settings` 항목을 추가해 창을 표시하고 `tray-open-settings` 이벤트 발행(`tray-refresh` 포함 기존 이벤트 정합성 유지).
+- **프론트엔드 타입·포맷·차트 라이브러리**:
+  - `recharts` 설치 (`package.json`, `package-lock.json`).
+  - `src/types/analytics.ts`: Rust `models.rs` 및 `settings.rs`의 `camelCase` 직렬화 구조체와 1:1 일치하는 TypeScript 타입 정의 (`avgTps`, `avgTtftMs`, `tpsSampleCount`, `ttftSampleCount` 포함).
+  - `src/utils/format.ts`: 숫자 축약/정밀 포맷, 퍼센트, TPS, TTFT, 로컬 `YYYY-MM-DD` 날짜 범위 계산 유틸리티 구현.
+- **대시보드 UI 및 차트 컴포넌트** (외부 아이콘 라이브러리 없이 로컬 번들 Google Material Symbols `<Icon />`만 사용):
+  - `src/components/KpiCards.tsx`: Total Tokens(`token`), KV Cache Hit Rate(`bolt`), Cached Tokens Saved(`database`), Top Used Model(`memory`), Avg TPS(`speed`), Avg TTFT(`timer`) 6종 요약 카드(유효 샘플 수 및 데이터 없음 `—` 표시).
+  - `src/components/TokenUsageChart.tsx`: 일별 토큰 사용량 스택 바 차트(Uncached Input, Cache Read, Cache Write, Output, Reasoning).
+  - `src/components/CacheHitRateChart.tsx`: 일별 KV Cache Hit Rate 영역 차트(0%–100%, 툴팁에 `cacheRead / totalPromptTokens` 표시).
+  - `src/components/PerformanceChart.tsx`: 일별 TPS & TTFT 이중 Y축 추이 라인 차트(`connectNulls={false}`로 누락 날짜 빈 구간 처리, OpenCode 미기록 Prefill 시간에 대한 TTFT 상한 참고 안내 포함).
+  - `src/components/ModelBreakdown.tsx`: 모델별 토큰 점유율 가로 막대 차트 + 상세 테이블(점유율, 총 토큰, 요청 수, 평균 KV Cache Hit Rate, 평균 TPS, 평균 TTFT).
+  - `src/components/SettingsModal.tsx`: 현재 감지된 데이터 소스 정보 표시, 사용자 지정 OpenCode DB/데이터 경로 저장 및 기본값 초기화.
+  - `src/App.tsx`: 헤더 컨트롤(데이터 소스 상태 배지, `7d`/`30d`/`90d`/`all`/`custom` 날짜 범위 필터, 모델 필터, 언어 선택기 셸, 수동 새로고침, 설정 버튼), `tray-refresh`·`tray-open-settings` 이벤트 리스너, 로딩·오류·데이터 없음·경고 배너 상태 처리.
 
-- **Tauri IPC 커맨드 연결** (`src-tauri/src/lib.rs` 등):
-  - `get_analytics(filter: AnalyticsFilter, custom_path: Option<String>) -> Result<AnalyticsReport, String>`
-  - 설정 저장/조회 커맨드(사용자 지정 데이터 경로 `custom_path`, 선택 언어 등 로컬 앱 설정 영속화)
-- **프론트엔드 타입 및 차트 라이브러리**:
-  - `src/types/analytics.ts`: `AnalyticsReport`, `DailyStats`, `ModelStats`, `AnalyticsSummary`, `AnalyticsFilter`, `DataSourceInfo` (`avgTps`, `avgTtftMs`, `tpsSampleCount`, `ttftSampleCount` 포함)
-  - `recharts` 또는 `echarts` 설치
-- **대시보드 UI 구성** (모든 아이콘은 `<Icon />` Google Material Symbols만 사용):
-  - 헤더 컨트롤: 날짜 범위 필터(`7d`, `30d`, `90d`, `all`, `custom`), 모델 필터(`All Models` / `provider/model`), 수동 새로고침, 언어 전환, 설정 모달
-  - KPI 요약 카드: Total Tokens, Overall KV Cache Hit Rate, Cached Tokens Saved, Top Used Model, 그리고 **Avg TPS** (`speed`) · **Avg TTFT** (`timer`) 표시 (샘플이 없는 구간은 데이터 없음 표시)
-  - 시각화 차트:
-    1. **Daily Token Usage** (스택 바 차트: Uncached Input, Cache Read, Cache Write, Output, Reasoning)
-    2. **Daily KV Cache Hit Rate** (라인/영역 차트, 0%–100%, 툴팁에 `cache.read / total_prompt_tokens`)
-    3. **Daily TPS & TTFT 추이 차트** (샘플이 존재하는 날짜 기준 라인 차트, `null` 날짜는 빈 구간/데이터 없음 처리, Prefill 시간은 OpenCode 미기록으로 TTFT를 상한 참고치로 안내)
-    4. **Model Usage Breakdown** (도넛/가로 막대 차트 + 테이블: 토큰 점유율, 요청 수, 평균 KV Cache Hit Rate, 평균 TPS, 평균 TTFT)
-  - `SettingsModal.tsx`: 사용자 지정 OpenCode DB/데이터 경로 설정 및 초기화
-- **트레이 연동**: `tray-refresh` 수신 시 `get_analytics` 재호출, `tray-open-settings` 수신 시 설정 모달 열기.
+### 검증 결과
+- `./node_modules/.bin/tsc --noEmit`: 통과 (exit 0)
+- `./node_modules/.bin/vite build`: 통과 (exit 0, `material-symbols-rounded` woff2 로컬 번들 확인)
+- `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check`: 통과 (exit 0)
+- `cargo test --manifest-path src-tauri/Cargo.toml`: 64개 단위 테스트 전부 통과 (64 passed, 0 failed, exit 0)
+- `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings`: 경고 없이 통과 (exit 0)
+
+---
+
+## 다음 세션 인계 사항 (Phase 4: i18n)
+
+다음 세션에서는 **Phase 4 - i18n**을 진행합니다.
+
+- **프론트엔드 i18n (`src/i18n/`)**:
+  - `i18next`, `react-i18next`, `i18next-browser-languagedetector` 설치.
+  - 5개 로케일 번역 파일 작성: `ko.json`, `en.json`, `ja.json`, `zh-CN.json`, `vi.json`.
+  - 첫 실행 시 OS 로케일 자동 감지(폴백 `en`), 수동 선택 시 기존 `save_settings`의 `language` 필드로 영속화.
+  - `App.tsx`, `KpiCards.tsx`, 차트 컴포넌트, `ModelBreakdown.tsx`, `SettingsModal.tsx`의 모든 사용자 표시 문자열 번역 키로 교체.
+- **Rust 시스템 트레이 메뉴 언어 동기화 (`src-tauri/src/tray.rs`, `src-tauri/src/lib.rs`)**:
+  - 언어 변경 시 트레이 컨텍스트 메뉴 라벨(`Open TokenTray`, `Refresh Data`, `Settings`, `Language`, `Check for Updates`, `Quit`)을 선택 언어에 맞춰 동적으로 재구성하는 Tauri IPC 커맨드 추가 및 프론트엔드 연동.
 - **Phase 5 참고**: GitHub 원격이 `https://github.com/jerry-leem/tokentray`로 생성되었으므로 추후 `tauri.conf.json` 업데이터 엔드포인트의 `<OWNER>`에는 `jerry-leem`을 사용합니다.

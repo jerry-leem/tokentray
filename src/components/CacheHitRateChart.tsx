@@ -1,0 +1,89 @@
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import type { TooltipContentProps } from "recharts";
+import type { DailyStats } from "../types/analytics";
+import { formatExactNumber, formatPercent } from "../utils/format";
+
+function HitRateTooltip(props: Partial<TooltipContentProps<number, string>>) {
+  const { active, payload, label } = props;
+  if (!active || !payload || payload.length === 0) return null;
+  const row = payload[0]?.payload as DailyStats | undefined;
+  return (
+    <div className="rounded-lg border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs shadow-xl">
+      <p className="mb-1 font-semibold text-slate-200">{String(label)}</p>
+      <div className="text-slate-300">
+        Hit Rate:{" "}
+        <span className="tabular-nums font-semibold text-emerald-400">
+          {formatPercent(Number(payload[0]?.value ?? 0))}
+        </span>
+      </div>
+      {row && (
+        <div className="mt-1 text-slate-400">
+          Cache Read / Prompt:{" "}
+          <span className="tabular-nums">
+            {formatExactNumber(row.cacheRead)} /{" "}
+            {formatExactNumber(row.totalPromptTokens)}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function CacheHitRateChart({ daily }: { daily: DailyStats[] }) {
+  if (daily.length === 0) {
+    return (
+      <div className="flex h-64 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm text-slate-500">
+        No cache hit rate data for the selected range.
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <h2 className="mb-3 text-sm font-semibold text-slate-200">
+        Daily KV Cache Hit Rate
+      </h2>
+      <div className="h-64">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={daily} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+            <defs>
+              <linearGradient id="hitRateFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#34d399" stopOpacity={0.35} />
+                <stop offset="100%" stopColor="#34d399" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke="#1e293b" vertical={false} />
+            <XAxis
+              dataKey="date"
+              tick={{ fill: "#94a3b8", fontSize: 11 }}
+              stroke="#334155"
+            />
+            <YAxis
+              domain={[0, 100]}
+              tick={{ fill: "#94a3b8", fontSize: 11 }}
+              stroke="#334155"
+              tickFormatter={(v: number) => `${v}%`}
+            />
+            <Tooltip content={<HitRateTooltip />} />
+            <Area
+              type="monotone"
+              dataKey="cacheHitRate"
+              name="Hit Rate"
+              stroke="#34d399"
+              strokeWidth={2}
+              fill="url(#hitRateFill)"
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
