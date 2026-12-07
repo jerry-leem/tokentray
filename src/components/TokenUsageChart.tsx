@@ -9,18 +9,21 @@ import {
   YAxis,
 } from "recharts";
 import type { TooltipContentProps } from "recharts";
+import { useTranslation } from "react-i18next";
 import type { DailyStats } from "../types/analytics";
 import { formatCompactNumber, formatExactNumber } from "../utils/format";
 
-const STACKS: Array<{ key: keyof DailyStats; label: string; color: string }> = [
-  { key: "uncachedInput", label: "Uncached Input", color: "#38bdf8" },
-  { key: "cacheRead", label: "Cache Read", color: "#34d399" },
-  { key: "cacheWrite", label: "Cache Write", color: "#f59e0b" },
-  { key: "output", label: "Output", color: "#a78bfa" },
-  { key: "reasoning", label: "Reasoning", color: "#f472b6" },
-];
+const STACKS: Array<{ key: keyof DailyStats; labelKey: string; color: string }> =
+  [
+    { key: "uncachedInput", labelKey: "tokenUsageChart.uncachedInput", color: "#38bdf8" },
+    { key: "cacheRead", labelKey: "tokenUsageChart.cacheRead", color: "#34d399" },
+    { key: "cacheWrite", labelKey: "tokenUsageChart.cacheWrite", color: "#f59e0b" },
+    { key: "output", labelKey: "tokenUsageChart.output", color: "#a78bfa" },
+    { key: "reasoning", labelKey: "tokenUsageChart.reasoning", color: "#f472b6" },
+  ];
 
 function UsageTooltip(props: Partial<TooltipContentProps<number, string>>) {
+  const { t } = useTranslation();
   const { active, payload, label } = props;
   if (!active || !payload || payload.length === 0) return null;
   const row = payload[0]?.payload as DailyStats | undefined;
@@ -41,7 +44,7 @@ function UsageTooltip(props: Partial<TooltipContentProps<number, string>>) {
       ))}
       {row && (
         <div className="mt-1 border-t border-slate-700 pt-1 text-slate-300">
-          Total:{" "}
+          {t("tokenUsageChart.total")}{" "}
           <span className="tabular-nums font-semibold">
             {formatExactNumber(row.totalTokens)}
           </span>
@@ -52,10 +55,11 @@ function UsageTooltip(props: Partial<TooltipContentProps<number, string>>) {
 }
 
 export default function TokenUsageChart({ daily }: { daily: DailyStats[] }) {
+  const { t } = useTranslation();
   if (daily.length === 0) {
     return (
       <div className="flex h-64 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm text-slate-500">
-        No token usage data for the selected range.
+        {t("tokenUsageChart.empty")}
       </div>
     );
   }
@@ -63,7 +67,7 @@ export default function TokenUsageChart({ daily }: { daily: DailyStats[] }) {
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
       <h2 className="mb-3 text-sm font-semibold text-slate-200">
-        Daily Token Usage
+        {t("tokenUsageChart.title")}
       </h2>
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
@@ -88,7 +92,7 @@ export default function TokenUsageChart({ daily }: { daily: DailyStats[] }) {
               <Bar
                 key={stack.key}
                 dataKey={stack.key}
-                name={stack.label}
+                name={t(stack.labelKey)}
                 stackId="tokens"
                 fill={stack.color}
               />

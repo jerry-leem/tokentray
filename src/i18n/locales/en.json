@@ -1,0 +1,107 @@
+{
+  "app": {
+    "loadingSource": "Loading source…",
+    "sourceSqlite": "SQLite",
+    "sourceLegacyJson": "Legacy JSON",
+    "noDataSource": "No Data Source"
+  },
+  "range": {
+    "d7": "7D",
+    "d30": "30D",
+    "d90": "90D",
+    "all": "All",
+    "custom": "Custom",
+    "startDate": "Start date",
+    "endDate": "End date"
+  },
+  "controls": {
+    "modelFilter": "Model filter",
+    "allModels": "All Models",
+    "language": "Language",
+    "refresh": "Refresh analytics",
+    "openSettings": "Open settings"
+  },
+  "state": {
+    "loadingAnalytics": "Loading analytics",
+    "noSourceTitle": "No OpenCode data source found",
+    "noSourceDescription": "TokenTray could not find an OpenCode SQLite database or legacy JSON storage. Set a custom path in Settings, or make sure OpenCode has recorded some usage.",
+    "openSettings": "Open Settings",
+    "noRecordsTitle": "No records for this filter",
+    "noRecordsHint": "Try a wider date range or clear the model filter.",
+    "loadFailed": "Failed to load analytics: {{error}}",
+    "retry": "Retry",
+    "warningsCount": "Warnings: {{count}}"
+  },
+  "kpi": {
+    "totalTokens": "Total Tokens",
+    "totalTokensTitle": "{{count}} tokens",
+    "totalTokensSub": "In {{input}} · Out {{output}} · Reasoning {{reasoning}}",
+    "cacheHitRate": "KV Cache Hit Rate",
+    "cacheHitRateTitle": "Overall KV Cache Hit Rate",
+    "cacheHitRateSub": "{{cacheRead}} / {{totalPrompt}} prompt tokens",
+    "cachedSaved": "Cached Tokens Saved",
+    "cachedSavedTitle": "{{count}} cache-read tokens",
+    "cachedSavedRequests": "{{count}} requests",
+    "topModel": "Top Used Model",
+    "topModelSub": "by total tokens",
+    "avgTps": "Avg TPS",
+    "avgTtft": "Avg TTFT",
+    "samples": "{{count}} samples",
+    "noData": "No data"
+  },
+  "tokenUsageChart": {
+    "title": "Daily Token Usage",
+    "empty": "No token usage data for the selected range.",
+    "uncachedInput": "Uncached Input",
+    "cacheRead": "Cache Read",
+    "cacheWrite": "Cache Write",
+    "output": "Output",
+    "reasoning": "Reasoning",
+    "total": "Total:"
+  },
+  "hitRateChart": {
+    "title": "Daily KV Cache Hit Rate",
+    "empty": "No cache hit rate data for the selected range.",
+    "hitRate": "Hit Rate",
+    "cacheReadPrompt": "Cache Read / Prompt:"
+  },
+  "perfChart": {
+    "title": "Daily TPS & TTFT Trend",
+    "note": "OpenCode does not record prefill duration separately; TTFT serves as an upper-bound reference (includes queue wait, prefill, and serialization). Dates without timing samples are left blank.",
+    "empty": "No TPS or TTFT samples in the selected range.",
+    "avgTps": "Avg TPS (tok/s)",
+    "avgTtft": "Avg TTFT (ms)",
+    "samples": "Samples: TPS {{tps}} · TTFT {{ttft}}"
+  },
+  "modelBreakdown": {
+    "title": "Model Usage Breakdown",
+    "empty": "No model usage data for the selected range.",
+    "tokenShare": "Token Share",
+    "shareTooltip": "Share:",
+    "totalTooltip": "Total:",
+    "tokens": "{{count}} tokens",
+    "model": "Model",
+    "share": "Share",
+    "totalTokens": "Total Tokens",
+    "requests": "Requests",
+    "avgCacheHit": "Avg Cache Hit",
+    "avgTps": "Avg TPS",
+    "avgTtft": "Avg TTFT"
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close settings",
+    "currentSource": "Current Data Source",
+    "kind": "Kind",
+    "path": "Path",
+    "notFound": "not found",
+    "resolvedFrom": "Resolved from",
+    "customPath": "Custom OpenCode DB path",
+    "placeholder": "~/.local/share/opencode/opencode.db or data directory",
+    "hint": "Points at an OpenCode SQLite database file or a data directory. Leave empty to auto-detect: <0>OPENCODE_DB</0> → <1>OPENCODE_DATA</1> → default OS location → legacy JSON storage.",
+    "reset": "Reset to Default",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…"
+  }
+}

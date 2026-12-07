@@ -1,0 +1,107 @@
+{
+  "app": {
+    "loadingSource": "데이터 소스 로딩 중…",
+    "sourceSqlite": "SQLite",
+    "sourceLegacyJson": "레거시 JSON",
+    "noDataSource": "데이터 소스 없음"
+  },
+  "range": {
+    "d7": "7D",
+    "d30": "30D",
+    "d90": "90D",
+    "all": "전체",
+    "custom": "사용자 지정",
+    "startDate": "시작 날짜",
+    "endDate": "종료 날짜"
+  },
+  "controls": {
+    "modelFilter": "모델 필터",
+    "allModels": "모든 모델",
+    "language": "언어",
+    "refresh": "분석 새로 고침",
+    "openSettings": "설정 열기"
+  },
+  "state": {
+    "loadingAnalytics": "분석 로딩 중",
+    "noSourceTitle": "OpenCode 데이터 소스를 찾을 수 없음",
+    "noSourceDescription": "TokenTray가 OpenCode SQLite 데이터베이스 또는 레거시 JSON 저장소를 찾지 못했습니다. 설정에서 경로를 직접 지정하거나, OpenCode에 사용 기록이 저장되었는지 확인하세요.",
+    "openSettings": "설정 열기",
+    "noRecordsTitle": "이 필터에 해당하는 기록이 없음",
+    "noRecordsHint": "날짜 범위를 넓히거나 모델 필터를 해제해 보세요.",
+    "loadFailed": "분석 로딩 실패: {{error}}",
+    "retry": "다시 시도",
+    "warningsCount": "경고 {{count}}개"
+  },
+  "kpi": {
+    "totalTokens": "총 토큰",
+    "totalTokensTitle": "토큰 {{count}}개",
+    "totalTokensSub": "입력 {{input}} · 출력 {{output}} · 추론 {{reasoning}}",
+    "cacheHitRate": "KV 캐시 히트율",
+    "cacheHitRateTitle": "전체 KV 캐시 히트율",
+    "cacheHitRateSub": "프롬프트 토큰 {{cacheRead}} / {{totalPrompt}}",
+    "cachedSaved": "절약된 캐시 토큰",
+    "cachedSavedTitle": "캐시 읽기 토큰 {{count}}개",
+    "cachedSavedRequests": "요청 {{count}}회",
+    "topModel": "최다 사용 모델",
+    "topModelSub": "총 토큰 기준",
+    "avgTps": "평균 TPS",
+    "avgTtft": "평균 TTFT",
+    "samples": "샘플 {{count}}개",
+    "noData": "데이터 없음"
+  },
+  "tokenUsageChart": {
+    "title": "일별 토큰 사용량",
+    "empty": "선택한 범위의 토큰 사용 데이터가 없습니다.",
+    "uncachedInput": "캐시되지 않은 입력",
+    "cacheRead": "캐시 읽기",
+    "cacheWrite": "캐시 쓰기",
+    "output": "출력",
+    "reasoning": "추론",
+    "total": "합계:"
+  },
+  "hitRateChart": {
+    "title": "일별 KV 캐시 히트율",
+    "empty": "선택한 범위의 캐시 히트율 데이터가 없습니다.",
+    "hitRate": "히트율",
+    "cacheReadPrompt": "캐시 읽기 / 프롬프트:"
+  },
+  "perfChart": {
+    "title": "일별 TPS 및 TTFT 추이",
+    "note": "OpenCode는 prefill 시간을 별도로 기록하지 않습니다. TTFT는 상한 참고값으로 사용됩니다(대기 시간, prefill, 직렬화 포함). 타이밍 샘플이 없는 날짜는 비워 둡니다.",
+    "empty": "선택한 범위에 TPS 또는 TTFT 샘플이 없습니다.",
+    "avgTps": "평균 TPS (tok/s)",
+    "avgTtft": "평균 TTFT (ms)",
+    "samples": "샘플: TPS {{tps}} · TTFT {{ttft}}"
+  },
+  "modelBreakdown": {
+    "title": "모델별 사용량",
+    "empty": "선택한 범위의 모델 사용 데이터가 없습니다.",
+    "tokenShare": "토큰 비중",
+    "shareTooltip": "비중:",
+    "totalTooltip": "합계:",
+    "tokens": "토큰 {{count}}개",
+    "model": "모델",
+    "share": "비중",
+    "totalTokens": "총 토큰",
+    "requests": "요청 수",
+    "avgCacheHit": "평균 캐시 히트",
+    "avgTps": "평균 TPS",
+    "avgTtft": "평균 TTFT"
+  },
+  "settings": {
+    "title": "설정",
+    "close": "설정 닫기",
+    "currentSource": "현재 데이터 소스",
+    "kind": "종류",
+    "path": "경로",
+    "notFound": "찾을 수 없음",
+    "resolvedFrom": "출처",
+    "customPath": "사용자 지정 OpenCode DB 경로",
+    "placeholder": "~/.local/share/opencode/opencode.db 또는 데이터 디렉터리",
+    "hint": "OpenCode SQLite 데이터베이스 파일 또는 데이터 디렉터리를 가리킵니다. 비워 두면 자동 검색: <0>OPENCODE_DB</0> → <1>OPENCODE_DATA</1> → 기본 OS 경로 → 레거시 JSON 저장소.",
+    "reset": "기본값으로 재설정",
+    "cancel": "취소",
+    "save": "저장",
+    "saving": "저장 중…"
+  }
+}

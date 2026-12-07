@@ -2,6 +2,12 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { UnlistenFn } from "@tauri-apps/api/event";
+import { useTranslation } from "react-i18next";
+import i18n, {
+  LANGUAGE_LABELS,
+  normalizeLanguage,
+  SUPPORTED_LANGUAGES,
+} from "./i18n";
 import CacheHitRateChart from "./components/CacheHitRateChart";
 import Icon from "./components/Icon";
 import KpiCards from "./components/KpiCards";
@@ -18,15 +24,24 @@ import type {
 } from "./types/analytics";
 import { computeDateRange, formatLocalDate } from "./utils/format";
 
-const RANGE_PRESETS: Array<{ id: DateRangePreset; label: string }> = [
-  { id: "7d", label: "7D" },
-  { id: "30d", label: "30D" },
-  { id: "90d", label: "90D" },
-  { id: "all", label: "All" },
-  { id: "custom", label: "Custom" },
+const RANGE_PRESETS: Array<{ id: DateRangePreset; labelKey: string }> = [
+  { id: "7d", labelKey: "range.d7" },
+  { id: "30d", labelKey: "range.d30" },
+  { id: "90d", labelKey: "range.d90" },
+  { id: "all", labelKey: "range.all" },
+  { id: "custom", labelKey: "range.custom" },
 ];
 
-const LANGUAGES = ["en", "ko", "ja", "zh-CN", "vi"];
+/** Applies the UI language at startup and mirrors it to the tray menu. */
+function syncAppLanguage(stored: string | null | undefined): void {
+  const target = stored
+    ? normalizeLanguage(stored)
+    : normalizeLanguage(i18n.resolvedLanguage ?? i18n.language);
+  void i18n.changeLanguage(target);
+  if ("__TAURI_INTERNALS__" in window) {
+    invoke("set_tray_language", { language: target }).catch(() => {});
+  }
+}
 
 const SELECT_CLASS =
   "rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-200 focus:border-amber-400 focus:outline-none";
@@ -36,11 +51,12 @@ const ICON_BUTTON_CLASS =
   "rounded-lg border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50";
 
 function SourceBadge({ source }: { source: DataSourceInfo | null }) {
+  const { t } = useTranslation();
   if (!source) {
     return (
       <span className="flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs text-slate-500">
         <Icon name="database_off" size={14} />
-        Loading source…
+        {t("app.loadingSource")}
       </span>
     );
   }
@@ -48,7 +64,7 @@ function SourceBadge({ source }: { source: DataSourceInfo | null }) {
     return (
       <span className="flex min-w-0 items-center gap-1.5 rounded-full border border-emerald-800 bg-emerald-950/60 px-3 py-1 text-xs text-emerald-300">
         <Icon name="database" size={14} className="shrink-0" />
-        <span className="shrink-0 font-medium">SQLite</span>
+        <span className="shrink-0 font-medium">{t("app.sourceSqlite")}</span>
         {source.path && (
           <span className="max-w-64 truncate text-emerald-500/80" title={source.path}>
             {source.path}
@@ -61,7 +77,7 @@ function SourceBadge({ source }: { source: DataSourceInfo | null }) {
     return (
       <span className="flex min-w-0 items-center gap-1.5 rounded-full border border-amber-800 bg-amber-950/60 px-3 py-1 text-xs text-amber-300">
         <Icon name="folder_open" size={14} className="shrink-0" />
-        <span className="shrink-0 font-medium">Legacy JSON</span>
+        <span className="shrink-0 font-medium">{t("app.sourceLegacyJson")}</span>
         {source.path && (
           <span className="max-w-64 truncate text-amber-500/80" title={source.path}>
             {source.path}
@@ -73,14 +89,15 @@ function SourceBadge({ source }: { source: DataSourceInfo | null }) {
   return (
     <span className="flex items-center gap-1.5 rounded-full border border-rose-900 bg-rose-950/60 px-3 py-1 text-xs text-rose-300">
       <Icon name="database_off" size={14} />
-      <span className="font-medium">No Data Source</span>
+      <span className="font-medium">{t("app.noDataSource")}</span>
     </span>
   );
 }
 
 function LoadingSkeleton() {
+  const { t } = useTranslation();
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading analytics">
+    <div className="space-y-4" aria-busy="true" aria-label={t("state.loadingAnalytics")}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {Array.from({ length: 6 }, (_, i) => (
           <div
@@ -98,16 +115,15 @@ function LoadingSkeleton() {
 }
 
 function NoDataSourceState({ onOpenSettings }: { onOpenSettings: () => void }) {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-6 py-16 text-center">
       <Icon name="database_off" size={40} className="text-slate-600" />
       <p className="text-base font-medium text-slate-200">
-        No OpenCode data source found
+        {t("state.noSourceTitle")}
       </p>
       <p className="max-w-md text-sm text-slate-500">
-        TokenTray could not find an OpenCode SQLite database or legacy JSON
-        storage. Set a custom path in Settings, or make sure OpenCode has
-        recorded some usage.
+        {t("state.noSourceDescription")}
       </p>
       <button
         type="button"
@@ -115,27 +131,29 @@ function NoDataSourceState({ onOpenSettings }: { onOpenSettings: () => void }) {
         className="mt-2 flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-amber-300"
       >
         <Icon name="settings" size={16} />
-        Open Settings
+        {t("state.openSettings")}
       </button>
     </div>
   );
 }
 
 function NoRecordsState() {
+  const { t } = useTranslation();
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-6 py-16 text-center">
       <Icon name="search_off" size={40} className="text-slate-600" />
       <p className="text-base font-medium text-slate-200">
-        No records for this filter
+        {t("state.noRecordsTitle")}
       </p>
       <p className="max-w-md text-sm text-slate-500">
-        Try a wider date range or clear the model filter.
+        {t("state.noRecordsHint")}
       </p>
     </div>
   );
 }
 
 export default function App() {
+  const { t } = useTranslation();
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [report, setReport] = useState<AnalyticsReport | null>(null);
@@ -156,10 +174,13 @@ export default function App() {
     let cancelled = false;
     invoke<AppSettings>("get_settings")
       .then((s) => {
-        if (!cancelled) setSettings(s);
+        if (cancelled) return;
+        setSettings(s);
+        syncAppLanguage(s.language);
       })
       .catch(() => {
         // Settings unavailable (e.g. preview outside Tauri); keep defaults.
+        syncAppLanguage(null);
       })
       .finally(() => {
         if (!cancelled) setSettingsLoaded(true);
@@ -168,6 +189,13 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  // Keep <html lang> in sync with the active UI language (accessibility).
+  useEffect(() => {
+    document.documentElement.lang = normalizeLanguage(
+      i18n.resolvedLanguage ?? i18n.language,
+    );
+  });
 
   // Re-fetch whenever the filter, data path, or a manual/tray refresh changes.
   useEffect(() => {
@@ -223,6 +251,13 @@ export default function App() {
     Promise.all([
       listen("tray-refresh", () => setRefreshKey((k) => k + 1)),
       listen("tray-open-settings", () => setSettingsOpen(true)),
+      listen<string>("tray-language-changed", (event) => {
+        const next = normalizeLanguage(event.payload);
+        void i18n.changeLanguage(next);
+        setSettings((prev) =>
+          prev ? { ...prev, language: next } : { customPath: null, language: next },
+        );
+      }),
     ])
       .then((fns) => {
         if (cancelled) {
@@ -245,17 +280,21 @@ export default function App() {
   }
 
   async function handleLanguageChange(next: string) {
-    const updated: AppSettings = {
-      customPath: settings?.customPath ?? null,
-      language: next,
-    };
+    const normalized = normalizeLanguage(next);
     try {
+      await i18n.changeLanguage(normalized);
       const saved = await invoke<AppSettings>("save_settings", {
-        settings: updated,
+        settings: {
+          customPath: settings?.customPath ?? null,
+          language: normalized,
+        },
       });
       setSettings(saved);
+      if ("__TAURI_INTERNALS__" in window) {
+        invoke("set_tray_language", { language: normalized }).catch(() => {});
+      }
     } catch {
-      // Language persistence is best-effort until Phase 4 i18n lands.
+      // changeLanguage/persistence are best-effort (e.g. preview outside Tauri).
     }
   }
 
@@ -299,7 +338,7 @@ export default function App() {
                       : "px-3 py-1.5 text-xs font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200"
                   }
                 >
-                  {preset.label}
+                  {t(preset.labelKey)}
                 </button>
               ))}
             </div>
@@ -311,7 +350,7 @@ export default function App() {
                 type="date"
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                aria-label="Start date"
+                aria-label={t("range.startDate")}
                 className={DATE_INPUT_CLASS}
               />
               <span className="text-slate-500">–</span>
@@ -319,7 +358,7 @@ export default function App() {
                 type="date"
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                aria-label="End date"
+                aria-label={t("range.endDate")}
                 className={DATE_INPUT_CLASS}
               />
             </div>
@@ -330,10 +369,10 @@ export default function App() {
             <select
               value={selectedModel}
               onChange={(e) => setSelectedModel(e.target.value)}
-              aria-label="Model filter"
+              aria-label={t("controls.modelFilter")}
               className={`${SELECT_CLASS} max-w-56`}
             >
-              <option value="">All Models</option>
+              <option value="">{t("controls.allModels")}</option>
               {(report?.availableModels ?? []).map((model) => (
                 <option key={model} value={model}>
                   {model}
@@ -346,14 +385,14 @@ export default function App() {
             <label className="flex items-center gap-2">
               <Icon name="translate" size={18} className="text-slate-500" />
               <select
-                value={settings?.language ?? "en"}
+                value={normalizeLanguage(i18n.resolvedLanguage ?? i18n.language)}
                 onChange={(e) => void handleLanguageChange(e.target.value)}
-                aria-label="Language"
+                aria-label={t("controls.language")}
                 className={SELECT_CLASS}
               >
-                {LANGUAGES.map((lang) => (
+                {SUPPORTED_LANGUAGES.map((lang) => (
                   <option key={lang} value={lang}>
-                    {lang}
+                    {LANGUAGE_LABELS[lang]}
                   </option>
                 ))}
               </select>
@@ -362,7 +401,7 @@ export default function App() {
               type="button"
               onClick={refresh}
               disabled={loading}
-              aria-label="Refresh analytics"
+              aria-label={t("controls.refresh")}
               className={ICON_BUTTON_CLASS}
             >
               <Icon
@@ -374,7 +413,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              aria-label="Open settings"
+              aria-label={t("controls.openSettings")}
               className={ICON_BUTTON_CLASS}
             >
               <Icon name="settings" size={18} />
@@ -388,14 +427,14 @@ export default function App() {
           <div className="flex items-center gap-3 rounded-xl border border-rose-900 bg-rose-950/60 px-4 py-3 text-sm text-rose-300">
             <Icon name="warning" size={18} className="shrink-0" />
             <span className="flex-1">
-              Failed to load analytics: {error}
+              {t("state.loadFailed", { error })}
             </span>
             <button
               type="button"
               onClick={refresh}
               className="shrink-0 rounded-lg border border-rose-800 px-3 py-1.5 hover:bg-rose-900/40"
             >
-              Retry
+              {t("state.retry")}
             </button>
           </div>
         )}
@@ -409,7 +448,7 @@ export default function App() {
             >
               <Icon name="warning" size={16} className="shrink-0" />
               <span>
-                {warnings.length} {warnings.length === 1 ? "warning" : "warnings"}
+                {t("state.warningsCount", { count: warnings.length })}
               </span>
               <Icon
                 name={warningsOpen ? "expand_less" : "expand_more"}

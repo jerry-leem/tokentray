@@ -1,0 +1,107 @@
+{
+  "app": {
+    "loadingSource": "Đang tải nguồn dữ liệu…",
+    "sourceSqlite": "SQLite",
+    "sourceLegacyJson": "JSON cũ",
+    "noDataSource": "Không có nguồn dữ liệu"
+  },
+  "range": {
+    "d7": "7D",
+    "d30": "30D",
+    "d90": "90D",
+    "all": "Tất cả",
+    "custom": "Tùy chỉnh",
+    "startDate": "Ngày bắt đầu",
+    "endDate": "Ngày kết thúc"
+  },
+  "controls": {
+    "modelFilter": "Bộ lọc mô hình",
+    "allModels": "Tất cả mô hình",
+    "language": "Ngôn ngữ",
+    "refresh": "Làm mới phân tích",
+    "openSettings": "Mở cài đặt"
+  },
+  "state": {
+    "loadingAnalytics": "Đang tải phân tích",
+    "noSourceTitle": "Không tìm thấy nguồn dữ liệu OpenCode",
+    "noSourceDescription": "TokenTray không tìm thấy cơ sở dữ liệu SQLite hoặc lưu trữ JSON cũ của OpenCode. Hãy đặt đường dẫn tùy chỉnh trong Cài đặt, hoặc đảm bảo OpenCode đã ghi lại một số lượt sử dụng.",
+    "openSettings": "Mở Cài đặt",
+    "noRecordsTitle": "Không có bản ghi nào cho bộ lọc này",
+    "noRecordsHint": "Hãy thử phạm vi ngày rộng hơn hoặc xóa bộ lọc mô hình.",
+    "loadFailed": "Tải phân tích thất bại: {{error}}",
+    "retry": "Thử lại",
+    "warningsCount": "{{count}} cảnh báo"
+  },
+  "kpi": {
+    "totalTokens": "Tổng số Token",
+    "totalTokensTitle": "{{count}} token",
+    "totalTokensSub": "Vào {{input}} · Ra {{output}} · Suy luận {{reasoning}}",
+    "cacheHitRate": "Tỷ lệ hit bộ nhớ đệm KV",
+    "cacheHitRateTitle": "Tỷ lệ hit bộ nhớ đệm KV tổng thể",
+    "cacheHitRateSub": "Token prompt {{cacheRead}} / {{totalPrompt}}",
+    "cachedSaved": "Token bộ nhớ đệm tiết kiệm được",
+    "cachedSavedTitle": "{{count}} token đọc từ bộ nhớ đệm",
+    "cachedSavedRequests": "{{count}} yêu cầu",
+    "topModel": "Mô hình dùng nhiều nhất",
+    "topModelSub": "theo tổng số token",
+    "avgTps": "TPS trung bình",
+    "avgTtft": "TTFT trung bình",
+    "samples": "{{count}} mẫu",
+    "noData": "Không có dữ liệu"
+  },
+  "tokenUsageChart": {
+    "title": "Lượng token hằng ngày",
+    "empty": "Không có dữ liệu lượng token cho phạm vi đã chọn.",
+    "uncachedInput": "Đầu vào không dùng bộ nhớ đệm",
+    "cacheRead": "Đọc bộ nhớ đệm",
+    "cacheWrite": "Ghi bộ nhớ đệm",
+    "output": "Đầu ra",
+    "reasoning": "Suy luận",
+    "total": "Tổng:"
+  },
+  "hitRateChart": {
+    "title": "Tỷ lệ hit bộ nhớ đệm KV hằng ngày",
+    "empty": "Không có dữ liệu tỷ lệ hit cho phạm vi đã chọn.",
+    "hitRate": "Tỷ lệ hit",
+    "cacheReadPrompt": "Đọc bộ nhớ đệm / Prompt:"
+  },
+  "perfChart": {
+    "title": "Xu hướng TPS và TTFT hằng ngày",
+    "note": "OpenCode không ghi lại thời gian prefill riêng; TTFT được dùng làm giá trị tham chiếu trên (bao gồm thời gian chờ hàng đợi, prefill và tuần tự hóa). Các ngày không có mẫu đo thời gian sẽ để trống.",
+    "empty": "Không có mẫu TPS hoặc TTFT trong phạm vi đã chọn.",
+    "avgTps": "TPS trung bình (tok/s)",
+    "avgTtft": "TTFT trung bình (ms)",
+    "samples": "Mẫu: TPS {{tps}} · TTFT {{ttft}}"
+  },
+  "modelBreakdown": {
+    "title": "Chi tiết lượng dùng theo mô hình",
+    "empty": "Không có dữ liệu lượng dùng mô hình cho phạm vi đã chọn.",
+    "tokenShare": "Tỷ trọng token",
+    "shareTooltip": "Tỷ trọng:",
+    "totalTooltip": "Tổng:",
+    "tokens": "{{count}} token",
+    "model": "Mô hình",
+    "share": "Tỷ trọng",
+    "totalTokens": "Tổng số Token",
+    "requests": "Số yêu cầu",
+    "avgCacheHit": "Hit bộ nhớ đệm TB",
+    "avgTps": "TPS trung bình",
+    "avgTtft": "TTFT trung bình"
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "close": "Đóng cài đặt",
+    "currentSource": "Nguồn dữ liệu hiện tại",
+    "kind": "Loại",
+    "path": "Đường dẫn",
+    "notFound": "không tìm thấy",
+    "resolvedFrom": "Xác định từ",
+    "customPath": "Đường dẫn DB OpenCode tùy chỉnh",
+    "placeholder": "~/.local/share/opencode/opencode.db hoặc thư mục dữ liệu",
+    "hint": "Trỏ tới tệp cơ sở dữ liệu SQLite hoặc thư mục dữ liệu của OpenCode. Để trống để tự động phát hiện: <0>OPENCODE_DB</0> → <1>OPENCODE_DATA</1> → vị trí mặc định của hệ điều hành → lưu trữ JSON cũ.",
+    "reset": "Đặt lại mặc định",
+    "cancel": "Hủy",
+    "save": "Lưu",
+    "saving": "Đang lưu…"
+  }
+}

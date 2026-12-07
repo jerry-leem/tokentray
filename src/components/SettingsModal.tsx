@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import type { DataSourceInfo } from "../types/analytics";
 import Icon from "./Icon";
 
@@ -10,10 +11,10 @@ interface SettingsModalProps {
   onSave: (customPath: string | null) => Promise<void>;
 }
 
-const KIND_LABELS: Record<DataSourceInfo["kind"], string> = {
-  sqlite: "SQLite",
-  legacyJson: "Legacy JSON",
-  none: "No Data Source",
+const KIND_LABEL_KEYS: Record<DataSourceInfo["kind"], string> = {
+  sqlite: "app.sourceSqlite",
+  legacyJson: "app.sourceLegacyJson",
+  none: "app.noDataSource",
 };
 
 export default function SettingsModal({
@@ -22,6 +23,7 @@ export default function SettingsModal({
   onClose,
   onSave,
 }: SettingsModalProps) {
+  const { t } = useTranslation();
   const [value, setValue] = useState(customPath ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,18 +57,20 @@ export default function SettingsModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Settings"
+        aria-label={t("settings.title")}
         className="w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
       >
         <div className="mb-4 flex items-center gap-2">
           <Icon name="settings" size={20} className="text-amber-400" />
-          <h2 className="text-base font-semibold text-slate-100">Settings</h2>
+          <h2 className="text-base font-semibold text-slate-100">
+            {t("settings.title")}
+          </h2>
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
             className="ml-auto rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50"
-            aria-label="Close settings"
+            aria-label={t("settings.close")}
           >
             <Icon name="close" size={18} />
           </button>
@@ -74,26 +78,28 @@ export default function SettingsModal({
 
         <section className="mb-5 rounded-lg border border-slate-800 bg-slate-950 p-3 text-sm">
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">
-            Current Data Source
+            {t("settings.currentSource")}
           </p>
           <dl className="space-y-1">
             <div className="flex gap-2">
-              <dt className="w-28 shrink-0 text-slate-500">Kind</dt>
+              <dt className="w-28 shrink-0 text-slate-500">{t("settings.kind")}</dt>
               <dd className="text-slate-200">
-                {source ? KIND_LABELS[source.kind] : "—"}
+                {source ? t(KIND_LABEL_KEYS[source.kind]) : "—"}
               </dd>
             </div>
             <div className="flex gap-2">
-              <dt className="w-28 shrink-0 text-slate-500">Path</dt>
+              <dt className="w-28 shrink-0 text-slate-500">{t("settings.path")}</dt>
               <dd
                 className="truncate text-slate-200"
                 title={source?.path ?? undefined}
               >
-                {source?.path ?? "not found"}
+                {source?.path ?? t("settings.notFound")}
               </dd>
             </div>
             <div className="flex gap-2">
-              <dt className="w-28 shrink-0 text-slate-500">Resolved from</dt>
+              <dt className="w-28 shrink-0 text-slate-500">
+                {t("settings.resolvedFrom")}
+              </dt>
               <dd className="text-slate-200">
                 {source?.resolvedFrom ?? "—"}
               </dd>
@@ -105,7 +111,7 @@ export default function SettingsModal({
           htmlFor="custom-path"
           className="mb-1 block text-sm font-medium text-slate-300"
         >
-          Custom OpenCode DB path
+          {t("settings.customPath")}
         </label>
         <input
           id="custom-path"
@@ -113,14 +119,14 @@ export default function SettingsModal({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           disabled={saving}
-          placeholder="~/.local/share/opencode/opencode.db or data directory"
+          placeholder={t("settings.placeholder")}
           className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-amber-400 focus:outline-none disabled:opacity-50"
         />
         <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-          Points at an OpenCode SQLite database file or a data directory. Leave
-          empty to auto-detect: <code>OPENCODE_DB</code> →{" "}
-          <code>OPENCODE_DATA</code> → default OS location → legacy JSON
-          storage.
+          <Trans
+            i18nKey="settings.hint"
+            components={{ 0: <code />, 1: <code /> }}
+          />
         </p>
 
         {error && (
@@ -141,7 +147,7 @@ export default function SettingsModal({
             className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:opacity-50"
           >
             <Icon name="restart_alt" size={16} />
-            Reset to Default
+            {t("settings.reset")}
           </button>
           <div className="ml-auto flex gap-2">
             <button
@@ -150,7 +156,7 @@ export default function SettingsModal({
               disabled={saving}
               className="rounded-lg px-3 py-2 text-sm text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50"
             >
-              Cancel
+              {t("settings.cancel")}
             </button>
             <button
               type="button"
@@ -159,7 +165,7 @@ export default function SettingsModal({
               className="flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-amber-300 disabled:opacity-50"
             >
               <Icon name={saving ? "progress_activity" : "save"} size={16} />
-              {saving ? "Saving…" : "Save"}
+              {saving ? t("settings.saving") : t("settings.save")}
             </button>
           </div>
         </div>

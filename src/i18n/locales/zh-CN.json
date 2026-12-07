@@ -1,0 +1,107 @@
+{
+  "app": {
+    "loadingSource": "正在加载数据源…",
+    "sourceSqlite": "SQLite",
+    "sourceLegacyJson": "旧版 JSON",
+    "noDataSource": "无数据源"
+  },
+  "range": {
+    "d7": "7D",
+    "d30": "30D",
+    "d90": "90D",
+    "all": "全部",
+    "custom": "自定义",
+    "startDate": "开始日期",
+    "endDate": "结束日期"
+  },
+  "controls": {
+    "modelFilter": "模型筛选",
+    "allModels": "所有模型",
+    "language": "语言",
+    "refresh": "刷新分析",
+    "openSettings": "打开设置"
+  },
+  "state": {
+    "loadingAnalytics": "正在加载分析",
+    "noSourceTitle": "未找到 OpenCode 数据源",
+    "noSourceDescription": "TokenTray 未能找到 OpenCode SQLite 数据库或旧版 JSON 存储。请在设置中指定自定义路径，或确认 OpenCode 已记录使用数据。",
+    "openSettings": "打开设置",
+    "noRecordsTitle": "此筛选条件下没有记录",
+    "noRecordsHint": "请尝试扩大日期范围或清除模型筛选。",
+    "loadFailed": "加载分析失败：{{error}}",
+    "retry": "重试",
+    "warningsCount": "{{count}} 个警告"
+  },
+  "kpi": {
+    "totalTokens": "总 Token 数",
+    "totalTokensTitle": "{{count}} 个 token",
+    "totalTokensSub": "输入 {{input}} · 输出 {{output}} · 推理 {{reasoning}}",
+    "cacheHitRate": "KV 缓存命中率",
+    "cacheHitRateTitle": "整体 KV 缓存命中率",
+    "cacheHitRateSub": "提示 token {{cacheRead}} / {{totalPrompt}}",
+    "cachedSaved": "节省的缓存 Token",
+    "cachedSavedTitle": "{{count}} 个缓存读取 token",
+    "cachedSavedRequests": "{{count}} 次请求",
+    "topModel": "使用最多的模型",
+    "topModelSub": "按总 Token 数",
+    "avgTps": "平均 TPS",
+    "avgTtft": "平均 TTFT",
+    "samples": "{{count}} 个样本",
+    "noData": "暂无数据"
+  },
+  "tokenUsageChart": {
+    "title": "每日 Token 用量",
+    "empty": "所选范围内没有 Token 用量数据。",
+    "uncachedInput": "未缓存输入",
+    "cacheRead": "缓存读取",
+    "cacheWrite": "缓存写入",
+    "output": "输出",
+    "reasoning": "推理",
+    "total": "合计："
+  },
+  "hitRateChart": {
+    "title": "每日 KV 缓存命中率",
+    "empty": "所选范围内没有缓存命中率数据。",
+    "hitRate": "命中率",
+    "cacheReadPrompt": "缓存读取 / 提示："
+  },
+  "perfChart": {
+    "title": "每日 TPS 与 TTFT 趋势",
+    "note": "OpenCode 不单独记录 prefill 耗时；TTFT 作为上限参考值（包含排队等待、prefill 和序列化）。没有计时样本的日期留空。",
+    "empty": "所选范围内没有 TPS 或 TTFT 样本。",
+    "avgTps": "平均 TPS (tok/s)",
+    "avgTtft": "平均 TTFT (ms)",
+    "samples": "样本：TPS {{tps}} · TTFT {{ttft}}"
+  },
+  "modelBreakdown": {
+    "title": "模型用量明细",
+    "empty": "所选范围内没有模型用量数据。",
+    "tokenShare": "Token 占比",
+    "shareTooltip": "占比：",
+    "totalTooltip": "合计：",
+    "tokens": "{{count}} 个 token",
+    "model": "模型",
+    "share": "占比",
+    "totalTokens": "总 Token 数",
+    "requests": "请求数",
+    "avgCacheHit": "平均缓存命中",
+    "avgTps": "平均 TPS",
+    "avgTtft": "平均 TTFT"
+  },
+  "settings": {
+    "title": "设置",
+    "close": "关闭设置",
+    "currentSource": "当前数据源",
+    "kind": "类型",
+    "path": "路径",
+    "notFound": "未找到",
+    "resolvedFrom": "解析来源",
+    "customPath": "自定义 OpenCode DB 路径",
+    "placeholder": "~/.local/share/opencode/opencode.db 或数据目录",
+    "hint": "指向 OpenCode SQLite 数据库文件或数据目录。留空则自动检测：<0>OPENCODE_DB</0> → <1>OPENCODE_DATA</1> → 操作系统默认位置 → 旧版 JSON 存储。",
+    "reset": "恢复默认",
+    "cancel": "取消",
+    "save": "保存",
+    "saving": "正在保存…"
+  }
+}

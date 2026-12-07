@@ -9,11 +9,13 @@ import {
   YAxis,
 } from "recharts";
 import type { TooltipContentProps } from "recharts";
+import { useTranslation } from "react-i18next";
 import type { DailyStats } from "../types/analytics";
 import { formatExactNumber, formatTps, formatTtft } from "../utils/format";
 import Icon from "./Icon";
 
 function PerfTooltip(props: Partial<TooltipContentProps<number, string>>) {
+  const { t } = useTranslation();
   const { active, payload, label } = props;
   if (!active || !payload || payload.length === 0) return null;
   const row = payload[0]?.payload as DailyStats | undefined;
@@ -38,8 +40,10 @@ function PerfTooltip(props: Partial<TooltipContentProps<number, string>>) {
       })}
       {row && (
         <div className="mt-1 border-t border-slate-700 pt-1 text-slate-400">
-          Samples: TPS {formatExactNumber(row.tpsSampleCount)} · TTFT{" "}
-          {formatExactNumber(row.ttftSampleCount)}
+          {t("perfChart.samples", {
+            tps: formatExactNumber(row.tpsSampleCount),
+            ttft: formatExactNumber(row.ttftSampleCount),
+          })}
         </div>
       )}
     </div>
@@ -47,6 +51,7 @@ function PerfTooltip(props: Partial<TooltipContentProps<number, string>>) {
 }
 
 export default function PerformanceChart({ daily }: { daily: DailyStats[] }) {
+  const { t } = useTranslation();
   const hasPerfData = daily.some(
     (day) => day.tpsSampleCount > 0 || day.ttftSampleCount > 0,
   );
@@ -54,19 +59,15 @@ export default function PerformanceChart({ daily }: { daily: DailyStats[] }) {
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
       <h2 className="mb-1 text-sm font-semibold text-slate-200">
-        Daily TPS &amp; TTFT Trend
+        {t("perfChart.title")}
       </h2>
       <p className="mb-3 flex items-start gap-1.5 text-xs leading-relaxed text-slate-500">
         <Icon name="info" size={14} className="mt-0.5 shrink-0" />
-        <span>
-          OpenCode does not record prefill duration separately; TTFT serves as
-          an upper-bound reference (includes queue wait, prefill, and
-          serialization). Dates without timing samples are left blank.
-        </span>
+        <span>{t("perfChart.note")}</span>
       </p>
       {!hasPerfData ? (
         <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-          No TPS or TTFT samples in the selected range.
+          {t("perfChart.empty")}
         </div>
       ) : (
         <div className="h-64">
@@ -98,7 +99,7 @@ export default function PerformanceChart({ daily }: { daily: DailyStats[] }) {
                 yAxisId="tps"
                 type="monotone"
                 dataKey="avgTps"
-                name="Avg TPS (tok/s)"
+                name={t("perfChart.avgTps")}
                 stroke="#38bdf8"
                 strokeWidth={2}
                 dot={false}
@@ -108,7 +109,7 @@ export default function PerformanceChart({ daily }: { daily: DailyStats[] }) {
                 yAxisId="ttft"
                 type="monotone"
                 dataKey="avgTtftMs"
-                name="Avg TTFT (ms)"
+                name={t("perfChart.avgTtft")}
                 stroke="#f59e0b"
                 strokeWidth={2}
                 dot={false}

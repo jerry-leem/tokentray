@@ -15,8 +15,8 @@
 | Phase 1 | Scaffold, Icons & Tray | 완료 | Tauri v2, React/TS/Tailwind v4, Material Symbols, 트레이 및 닫기 시 숨기기 |
 | Phase 2 | Local Data Parser | 완료 | 읽기 전용 SQLite(v2 `session_message` + v1 `message`)·레거시 JSON·TPS/TTFT 파싱 및 57개 단위 테스트 |
 | Phase 3 | Analytics UI & Charts | 완료 | Tauri IPC·로컬 설정 영속화, Recharts 대시보드·차트(토큰·캐시·TPS/TTFT·모델), 64개 테스트 |
-| Phase 4 | i18n | 대기 | 다음 세션 시작 지점 (5개 언어 + Rust 트레이 메뉴 동기화) |
-| Phase 5 | Updater & Release Pipeline | 대기 | `tauri-plugin-updater` + GitHub Actions (`jerry-leem/tokentray`) |
+| Phase 4 | i18n | 완료 | `react-i18next` 5개 언어(`ko`/`en`/`ja`/`zh-CN`/`vi`) + Rust 시스템 트레이 양방향 언어 동기화, 76개 테스트 |
+| Phase 5 | Updater & Release Pipeline | 대기 | 다음 세션 시작 지점 (`tauri-plugin-updater` + GitHub Actions `jerry-leem/tokentray`) |
 
 ---
 
@@ -113,15 +113,46 @@
 
 ---
 
-## 다음 세션 인계 사항 (Phase 4: i18n)
+## Phase 4: i18n (완료)
 
-다음 세션에서는 **Phase 4 - i18n**을 진행합니다.
+### 완료 내역
+- **프론트엔드 i18n 설정 (`src/i18n/`, `src/main.tsx`, `package.json`)**:
+  - `i18next`, `react-i18next`, `i18next-browser-languagedetector` 패키지 설치.
+  - `src/i18n/index.ts`: 5개 지원 언어(`ko`, `en`, `ja`, `zh-CN`, `vi`) 및 고유 표시명(`LANGUAGE_LABELS`), 지역/변형 로케일 정규화 헬퍼(`normalizeLanguage`, 예: `ko-KR` → `ko`, `zh`/`zh-Hans`/`zh-CN` → `zh-CN`, 미지원 언어 → `en`), OS/브라우저 로케일 자동 감지(`order: ["navigator"]`, `caches: []`) 및 `en` 폴백 구성.
+  - 5개 로케일 번역 JSON 작성 (`src/i18n/locales/ko.json`, `en.json`, `ja.json`, `zh-CN.json`, `vi.json`, 각 85개 키 완전 일치).
+  - `src/main.tsx`에서 `import "./i18n"`으로 앱 시작 시 초기화.
+- **전체 React UI 번역 적용 및 언어 동기화 (`src/App.tsx`, `src/components/*.tsx`)**:
+  - `App.tsx`, `KpiCards.tsx`, `TokenUsageChart.tsx`, `CacheHitRateChart.tsx`, `PerformanceChart.tsx`, `ModelBreakdown.tsx`, `SettingsModal.tsx`의 모든 사용자 노출 문자열(헤더, 필터, KPI, 차트 제목·범례·툴팁·안내문, 테이블 헤더, 설정 모달, 로딩·오류·빈 상태·경고 메시지)을 `useTranslation()` / `<Trans />`로 교체(아이콘은 기존 로컬 번들 Google Material Symbols `<Icon />` 유지).
+  - 앱 시작 시 `get_settings()`의 저장된 `language`를 우선 적용하고, 없으면 감지된 언어로 `set_tray_language`를 호출해 트레이와 UI 언어를 일치시킴. `<html lang>` 속성도 활성 언어에 맞춰 동기화.
+  - 헤더 언어 선택기 변경 시 `i18n.changeLanguage` → `save_settings` 영속화 → `set_tray_language` IPC 호출로 Rust 트레이 메뉴 즉시 갱신.
+  - Rust에서 발행하는 `tray-language-changed` 이벤트를 수신해 트레이 메뉴에서 선택한 언어를 React UI에 즉시 반영.
+- **Rust 시스템 트레이 메뉴 다국어화 및 양방향 동기화 (`src-tauri/src/tray.rs`, `src-tauri/src/lib.rs`)**:
+  - `normalize_language`, `TrayLabels`, `tray_labels`로 5개 언어별 트레이 메뉴 라벨(`Open TokenTray`, `Refresh Data`, `Settings`, `Language`, `Check for Updates`, `Quit`) 매핑 구현.
+  - `Language` 항목을 `CheckMenuItem` 기반 서브메뉴(`한국어`, `English`, `日本語`, `简体中文`, `Tiếng Việt`)로 구성해 현재 선택된 언어에 체크 표시.
+  - `set_tray_language(app, language)` Tauri IPC 커맨드 추가 및 `setup` 시 저장된 `AppSettings.language`로 초기 트레이 메뉴 구성(없으면 `en`).
+  - 트레이의 Language 서브메뉴 항목 클릭 시 `AppSettings.language` 저장(`custom_path` 보존) → 트레이 메뉴 즉시 재구성 → 메인 창에 `tray-language-changed` 이벤트 발행.
+  - Rust 단위 테스트 12건 추가(언어 정규화 변형/폴백, 5개 언어 라벨 매핑, 메뉴 ID 매핑 등).
 
-- **프론트엔드 i18n (`src/i18n/`)**:
-  - `i18next`, `react-i18next`, `i18next-browser-languagedetector` 설치.
-  - 5개 로케일 번역 파일 작성: `ko.json`, `en.json`, `ja.json`, `zh-CN.json`, `vi.json`.
-  - 첫 실행 시 OS 로케일 자동 감지(폴백 `en`), 수동 선택 시 기존 `save_settings`의 `language` 필드로 영속화.
-  - `App.tsx`, `KpiCards.tsx`, 차트 컴포넌트, `ModelBreakdown.tsx`, `SettingsModal.tsx`의 모든 사용자 표시 문자열 번역 키로 교체.
-- **Rust 시스템 트레이 메뉴 언어 동기화 (`src-tauri/src/tray.rs`, `src-tauri/src/lib.rs`)**:
-  - 언어 변경 시 트레이 컨텍스트 메뉴 라벨(`Open TokenTray`, `Refresh Data`, `Settings`, `Language`, `Check for Updates`, `Quit`)을 선택 언어에 맞춰 동적으로 재구성하는 Tauri IPC 커맨드 추가 및 프론트엔드 연동.
-- **Phase 5 참고**: GitHub 원격이 `https://github.com/jerry-leem/tokentray`로 생성되었으므로 추후 `tauri.conf.json` 업데이터 엔드포인트의 `<OWNER>`에는 `jerry-leem`을 사용합니다.
+### 검증 결과
+- `./node_modules/.bin/tsc --noEmit`: 통과 (exit 0)
+- `./node_modules/.bin/vite build`: 통과 (exit 0, `material-symbols-rounded` woff2 로컬 번들 유지 확인)
+- 5개 로케일 JSON 키 정합성 검증: 85개 키 전부 일치 (누락 0, 여분 0, exit 0)
+- `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check`: 통과 (exit 0)
+- `cargo test --manifest-path src-tauri/Cargo.toml`: 76개 단위 테스트 전부 통과 (기존 64개 + 신규 12개, 76 passed, 0 failed, exit 0)
+- `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings`: 경고 없이 통과 (exit 0)
+
+---
+
+## 다음 세션 인계 사항 (Phase 5: Updater & Release Pipeline)
+
+다음 세션에서는 **Phase 5 - Updater & Release Pipeline**을 진행합니다.
+
+- **Tauri 업데이터 플러그인 설정 (`src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/src/lib.rs`, `src-tauri/capabilities/`)**:
+  - `tauri-plugin-updater` 및 `tauri-plugin-process` 의존성/권한 추가.
+  - `tauri.conf.json`에 업데이터 엔드포인트(`https://github.com/jerry-leem/tokentray/releases/latest/download/latest.json`) 및 공개키(`pubkey`) 자리/설정 구성.
+- **프론트엔드 업데이트 배너 및 수동 확인 (`src/components/UpdateBanner.tsx`, `src/App.tsx`, `src/i18n/locales/*.json`)**:
+  - 앱 시작 시 백그라운드 업데이트 확인 및 트레이 메뉴(`tray-check-updates`) / 설정에서의 수동 확인(`upgrade` 아이콘) 연동.
+  - 5개 언어로 번역된 업데이트 배너(릴리스 노트, "업데이트 및 재시작" 버튼, 다운로드 진행 상태) 구현.
+- **GitHub Actions 릴리스 파이프라인 (`.github/workflows/release.yml`)**:
+  - `v*.*.*` 태그 푸시 시 `windows-latest`(MSI/NSIS), `macos-latest`(arm64/x64 DMG), `ubuntu-22.04`(AppImage/deb) 매트릭스 빌드.
+  - `tauri-apps/tauri-action`과 `TAURI_SIGNING_PRIVATE_KEY` 시크릿을 사용해 서명 및 `latest.json` 포함 GitHub Release 자동 발행.

@@ -35,11 +35,19 @@ fn save_settings(
     settings::save_settings(&app, &settings)
 }
 
+#[tauri::command]
+fn set_tray_language(app: tauri::AppHandle, language: String) -> Result<String, String> {
+    tray::update_tray_language(&app, &language)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            tray::setup_tray(app.handle())?;
+            let initial_lang = settings::load_settings(app.handle())
+                .ok()
+                .and_then(|saved| saved.language);
+            tray::setup_tray(app.handle(), initial_lang.as_deref().unwrap_or("en"))?;
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -54,7 +62,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_analytics,
             get_settings,
-            save_settings
+            save_settings,
+            set_tray_language
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

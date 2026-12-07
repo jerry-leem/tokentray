@@ -8,6 +8,7 @@ import {
   YAxis,
 } from "recharts";
 import type { TooltipContentProps } from "recharts";
+import { useTranslation } from "react-i18next";
 import type { ModelStats } from "../types/analytics";
 import {
   formatCompactNumber,
@@ -24,6 +25,7 @@ function truncateKey(key: string, max = 26): string {
 }
 
 function ModelBarTooltip(props: Partial<TooltipContentProps<number, string>>) {
+  const { t } = useTranslation();
   const { active, payload, label } = props;
   if (!active || !payload || payload.length === 0) return null;
   const row = payload[0]?.payload as ModelStats | undefined;
@@ -31,16 +33,18 @@ function ModelBarTooltip(props: Partial<TooltipContentProps<number, string>>) {
     <div className="rounded-lg border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs shadow-xl">
       <p className="mb-1 font-semibold text-slate-200">{String(label)}</p>
       <div className="text-slate-300">
-        Share:{" "}
+        {t("modelBreakdown.shareTooltip")}{" "}
         <span className="tabular-nums font-semibold text-sky-400">
           {formatPercent(Number(payload[0]?.value ?? 0))}
         </span>
       </div>
       {row && (
         <div className="mt-1 text-slate-400">
-          Total:{" "}
+          {t("modelBreakdown.totalTooltip")}{" "}
           <span className="tabular-nums">
-            {formatExactNumber(row.totalTokens)} tokens
+            {t("modelBreakdown.tokens", {
+              count: formatExactNumber(row.totalTokens),
+            })}
           </span>
         </div>
       )}
@@ -49,10 +53,11 @@ function ModelBarTooltip(props: Partial<TooltipContentProps<number, string>>) {
 }
 
 export default function ModelBreakdown({ models }: { models: ModelStats[] }) {
+  const { t } = useTranslation();
   if (models.length === 0) {
     return (
       <div className="flex h-40 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm text-slate-500">
-        No model usage data for the selected range.
+        {t("modelBreakdown.empty")}
       </div>
     );
   }
@@ -63,7 +68,7 @@ export default function ModelBreakdown({ models }: { models: ModelStats[] }) {
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
       <h2 className="mb-3 text-sm font-semibold text-slate-200">
-        Model Usage Breakdown
+        {t("modelBreakdown.title")}
       </h2>
 
       <div style={{ height: chartHeight }}>
@@ -95,7 +100,7 @@ export default function ModelBreakdown({ models }: { models: ModelStats[] }) {
             />
             <Bar
               dataKey="sharePercent"
-              name="Token Share"
+              name={t("modelBreakdown.tokenShare")}
               fill={BAR_COLOR}
               radius={[0, 4, 4, 0]}
             />
@@ -107,13 +112,13 @@ export default function ModelBreakdown({ models }: { models: ModelStats[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-700 text-left text-xs uppercase tracking-wide text-slate-500">
-              <th className="py-2 pr-3 font-medium">Model</th>
-              <th className="py-2 pr-3 font-medium">Share</th>
-              <th className="py-2 pr-3 text-right font-medium">Total Tokens</th>
-              <th className="py-2 pr-3 text-right font-medium">Requests</th>
-              <th className="py-2 pr-3 text-right font-medium">Avg Cache Hit</th>
-              <th className="py-2 pr-3 text-right font-medium">Avg TPS</th>
-              <th className="py-2 text-right font-medium">Avg TTFT</th>
+              <th className="py-2 pr-3 font-medium">{t("modelBreakdown.model")}</th>
+              <th className="py-2 pr-3 font-medium">{t("modelBreakdown.share")}</th>
+              <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.totalTokens")}</th>
+              <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.requests")}</th>
+              <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.avgCacheHit")}</th>
+              <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.avgTps")}</th>
+              <th className="py-2 text-right font-medium">{t("modelBreakdown.avgTtft")}</th>
             </tr>
           </thead>
           <tbody>

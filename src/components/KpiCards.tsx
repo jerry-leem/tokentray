@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import type { AnalyticsSummary } from "../types/analytics";
 import {
   formatCompactNumber,
@@ -38,6 +39,7 @@ function KpiCard({ icon, label, value, title, sub }: KpiCardProps) {
 }
 
 export default function KpiCards({ summary }: { summary: AnalyticsSummary }) {
+  const { t } = useTranslation();
   const inputTokens =
     summary.uncachedInput + summary.cacheRead + summary.cacheWrite;
 
@@ -45,58 +47,67 @@ export default function KpiCards({ summary }: { summary: AnalyticsSummary }) {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       <KpiCard
         icon="token"
-        label="Total Tokens"
+        label={t("kpi.totalTokens")}
         value={formatCompactNumber(summary.totalTokens)}
-        title={`${formatExactNumber(summary.totalTokens)} tokens`}
-        sub={
-          <>
-            In {formatCompactNumber(inputTokens)} · Out{" "}
-            {formatCompactNumber(summary.output)} · Reasoning{" "}
-            {formatCompactNumber(summary.reasoning)}
-          </>
-        }
+        title={t("kpi.totalTokensTitle", {
+          count: formatExactNumber(summary.totalTokens),
+        })}
+        sub={t("kpi.totalTokensSub", {
+          input: formatCompactNumber(inputTokens),
+          output: formatCompactNumber(summary.output),
+          reasoning: formatCompactNumber(summary.reasoning),
+        })}
       />
       <KpiCard
         icon="bolt"
-        label="KV Cache Hit Rate"
+        label={t("kpi.cacheHitRate")}
         value={formatPercent(summary.overallCacheHitRate)}
-        title="Overall KV Cache Hit Rate"
-        sub={`${formatExactNumber(summary.cacheRead)} / ${formatExactNumber(
-          summary.totalPromptTokens,
-        )} prompt tokens`}
+        title={t("kpi.cacheHitRateTitle")}
+        sub={t("kpi.cacheHitRateSub", {
+          cacheRead: formatExactNumber(summary.cacheRead),
+          totalPrompt: formatExactNumber(summary.totalPromptTokens),
+        })}
       />
       <KpiCard
         icon="database"
-        label="Cached Tokens Saved"
+        label={t("kpi.cachedSaved")}
         value={formatCompactNumber(summary.cacheRead)}
-        title={`${formatExactNumber(summary.cacheRead)} cache-read tokens`}
-        sub={`${formatExactNumber(summary.totalRequests)} requests`}
+        title={t("kpi.cachedSavedTitle", {
+          count: formatExactNumber(summary.cacheRead),
+        })}
+        sub={t("kpi.cachedSavedRequests", {
+          count: formatExactNumber(summary.totalRequests),
+        })}
       />
       <KpiCard
         icon="memory"
-        label="Top Used Model"
+        label={t("kpi.topModel")}
         value={summary.topModel ?? "—"}
         title={summary.topModel ?? undefined}
-        sub="by total tokens"
+        sub={t("kpi.topModelSub")}
       />
       <KpiCard
         icon="speed"
-        label="Avg TPS"
+        label={t("kpi.avgTps")}
         value={formatTps(summary.avgTps)}
         sub={
           summary.tpsSampleCount > 0
-            ? `${formatExactNumber(summary.tpsSampleCount)} samples`
-            : "No data"
+            ? t("kpi.samples", {
+                count: formatExactNumber(summary.tpsSampleCount),
+              })
+            : t("kpi.noData")
         }
       />
       <KpiCard
         icon="timer"
-        label="Avg TTFT"
+        label={t("kpi.avgTtft")}
         value={formatTtft(summary.avgTtftMs)}
         sub={
           summary.ttftSampleCount > 0
-            ? `${formatExactNumber(summary.ttftSampleCount)} samples`
-            : "No data"
+            ? t("kpi.samples", {
+                count: formatExactNumber(summary.ttftSampleCount),
+              })
+            : t("kpi.noData")
         }
       />
     </div>

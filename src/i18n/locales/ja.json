@@ -1,0 +1,107 @@
+{
+  "app": {
+    "loadingSource": "データソースを読み込み中…",
+    "sourceSqlite": "SQLite",
+    "sourceLegacyJson": "レガシー JSON",
+    "noDataSource": "データソースなし"
+  },
+  "range": {
+    "d7": "7D",
+    "d30": "30D",
+    "d90": "90D",
+    "all": "全体",
+    "custom": "カスタム",
+    "startDate": "開始日",
+    "endDate": "終了日"
+  },
+  "controls": {
+    "modelFilter": "モデルフィルター",
+    "allModels": "すべてのモデル",
+    "language": "言語",
+    "refresh": "分析を更新",
+    "openSettings": "設定を開く"
+  },
+  "state": {
+    "loadingAnalytics": "分析を読み込み中",
+    "noSourceTitle": "OpenCode のデータソースが見つかりません",
+    "noSourceDescription": "TokenTray は OpenCode の SQLite データベースまたはレガシー JSON ストレージが見つかりませんでした。設定でパスを指定するか、OpenCode に使用記録が保存されているか確認してください。",
+    "openSettings": "設定を開く",
+    "noRecordsTitle": "このフィルターに一致するレコードがありません",
+    "noRecordsHint": "日付範囲を広げるか、モデルフィルターを解除してください。",
+    "loadFailed": "分析の読み込みに失敗しました: {{error}}",
+    "retry": "再試行",
+    "warningsCount": "警告 {{count}}件"
+  },
+  "kpi": {
+    "totalTokens": "合計トークン",
+    "totalTokensTitle": "{{count}} トークン",
+    "totalTokensSub": "入力 {{input}} · 出力 {{output}} · 推論 {{reasoning}}",
+    "cacheHitRate": "KV キャッシュヒット率",
+    "cacheHitRateTitle": "全体の KV キャッシュヒット率",
+    "cacheHitRateSub": "プロンプトトークン {{cacheRead}} / {{totalPrompt}}",
+    "cachedSaved": "節約されたキャッシュトークン",
+    "cachedSavedTitle": "キャッシュ読み取りトークン {{count}}個",
+    "cachedSavedRequests": "リクエスト {{count}}回",
+    "topModel": "最多使用モデル",
+    "topModelSub": "合計トークン順",
+    "avgTps": "平均 TPS",
+    "avgTtft": "平均 TTFT",
+    "samples": "サンプル {{count}}件",
+    "noData": "データなし"
+  },
+  "tokenUsageChart": {
+    "title": "日別トークン使用量",
+    "empty": "選択した範囲のトークン使用データがありません。",
+    "uncachedInput": "キャッシュなし入力",
+    "cacheRead": "キャッシュ読み取り",
+    "cacheWrite": "キャッシュ書き込み",
+    "output": "出力",
+    "reasoning": "推論",
+    "total": "合計:"
+  },
+  "hitRateChart": {
+    "title": "日別 KV キャッシュヒット率",
+    "empty": "選択した範囲のキャッシュヒット率データがありません。",
+    "hitRate": "ヒット率",
+    "cacheReadPrompt": "キャッシュ読み取り / プロンプト:"
+  },
+  "perfChart": {
+    "title": "日別 TPS と TTFT の推移",
+    "note": "OpenCode は prefill 時間を別に記録しません。TTFT は上限の参考値として使われます(キュー待ち、prefill、シリアライズ込み)。タイミングサンプルのない日付は空欄になります。",
+    "empty": "選択した範囲に TPS または TTFT のサンプルがありません。",
+    "avgTps": "平均 TPS (tok/s)",
+    "avgTtft": "平均 TTFT (ms)",
+    "samples": "サンプル: TPS {{tps}} · TTFT {{ttft}}"
+  },
+  "modelBreakdown": {
+    "title": "モデル別使用量",
+    "empty": "選択した範囲のモデル使用データがありません。",
+    "tokenShare": "トークン比率",
+    "shareTooltip": "比率:",
+    "totalTooltip": "合計:",
+    "tokens": "{{count}} トークン",
+    "model": "モデル",
+    "share": "比率",
+    "totalTokens": "合計トークン",
+    "requests": "リクエスト数",
+    "avgCacheHit": "平均キャッシュヒット",
+    "avgTps": "平均 TPS",
+    "avgTtft": "平均 TTFT"
+  },
+  "settings": {
+    "title": "設定",
+    "close": "設定を閉じる",
+    "currentSource": "現在のデータソース",
+    "kind": "種類",
+    "path": "パス",
+    "notFound": "見つかりません",
+    "resolvedFrom": "解決元",
+    "customPath": "カスタム OpenCode DB パス",
+    "placeholder": "~/.local/share/opencode/opencode.db またはデータディレクトリ",
+    "hint": "OpenCode の SQLite データベースファイルまたはデータディレクトリを指します。空欄にすると自動検出: <0>OPENCODE_DB</0> → <1>OPENCODE_DATA</1> → OS のデフォルト場所 → レガシー JSON ストレージ。",
+    "reset": "デフォルトにリセット",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "saving": "保存中…"
+  }
+}
