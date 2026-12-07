@@ -102,6 +102,21 @@
     "reset": "Reset to Default",
     "cancel": "Cancel",
     "save": "Save",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "updates": "Updates",
+    "currentVersion": "Current version",
+    "checkUpdates": "Check for Updates"
+  },
+  "updater": {
+    "unavailable": "The updater is only available in the desktop app.",
+    "availableTitle": "Update available: v{{version}}",
+    "updateAndRestart": "Update & Restart",
+    "downloading": "Downloading…",
+    "downloadingProgress": "Downloading… {{percent}}%",
+    "upToDate": "You're up to date",
+    "errorMessage": "Update failed: {{error}}",
+    "checking": "Checking for updates…",
+    "availableShort": "Version {{version}} is available",
+    "dismiss": "Dismiss"
   }
 }

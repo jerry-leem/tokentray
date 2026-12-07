@@ -102,6 +102,21 @@
     "reset": "Đặt lại mặc định",
     "cancel": "Hủy",
     "save": "Lưu",
-    "saving": "Đang lưu…"
+    "saving": "Đang lưu…",
+    "updates": "Cập nhật",
+    "currentVersion": "Phiên bản hiện tại",
+    "checkUpdates": "Kiểm tra bản cập nhật"
+  },
+  "updater": {
+    "unavailable": "Trình cập nhật chỉ khả dụng trong ứng dụng desktop.",
+    "availableTitle": "Có bản cập nhật: v{{version}}",
+    "updateAndRestart": "Cập nhật & Khởi động lại",
+    "downloading": "Đang tải xuống…",
+    "downloadingProgress": "Đang tải xuống… {{percent}}%",
+    "upToDate": "Bạn đang dùng phiên bản mới nhất",
+    "errorMessage": "Cập nhật thất bại: {{error}}",
+    "checking": "Đang kiểm tra bản cập nhật…",
+    "availableShort": "Phiên bản v{{version}} đã sẵn sàng",
+    "dismiss": "Đóng"
   }
 }

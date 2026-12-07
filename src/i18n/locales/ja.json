@@ -102,6 +102,21 @@
     "reset": "デフォルトにリセット",
     "cancel": "キャンセル",
     "save": "保存",
-    "saving": "保存中…"
+    "saving": "保存中…",
+    "updates": "アップデート",
+    "currentVersion": "現在のバージョン",
+    "checkUpdates": "アップデートを確認"
+  },
+  "updater": {
+    "unavailable": "アップデーターはデスクトップアプリでのみ利用できます。",
+    "availableTitle": "アップデート利用可能: v{{version}}",
+    "updateAndRestart": "アップデートして再起動",
+    "downloading": "ダウンロード中…",
+    "downloadingProgress": "ダウンロード中… {{percent}}%",
+    "upToDate": "最新バージョンです",
+    "errorMessage": "アップデートに失敗しました: {{error}}",
+    "checking": "アップデートを確認中…",
+    "availableShort": "新しいバージョン v{{version}} が利用可能です",
+    "dismiss": "閉じる"
   }
 }

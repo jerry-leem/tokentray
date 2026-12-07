@@ -102,6 +102,21 @@
     "reset": "恢复默认",
     "cancel": "取消",
     "save": "保存",
-    "saving": "正在保存…"
+    "saving": "正在保存…",
+    "updates": "更新",
+    "currentVersion": "当前版本",
+    "checkUpdates": "检查更新"
+  },
+  "updater": {
+    "unavailable": "更新程序仅在桌面应用内可用。",
+    "availableTitle": "有可用更新：v{{version}}",
+    "updateAndRestart": "更新并重启",
+    "downloading": "正在下载…",
+    "downloadingProgress": "正在下载… {{percent}}%",
+    "upToDate": "已是最新版本",
+    "errorMessage": "更新失败：{{error}}",
+    "checking": "正在检查更新…",
+    "availableShort": "新版本 v{{version}} 可用",
+    "dismiss": "关闭"
   }
 }

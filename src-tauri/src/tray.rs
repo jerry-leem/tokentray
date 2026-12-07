@@ -217,7 +217,10 @@ fn handle_menu_event(app: &AppHandle, event: MenuEvent) {
             show_main_window(app);
             emit_to_main(app, "tray-open-settings");
         }
-        "check_updates" => emit_to_main(app, "tray-check-updates"),
+        "check_updates" => {
+            show_main_window(app);
+            emit_to_main(app, "tray-check-updates");
+        }
         "quit" => app.exit(0),
         id => {
             if let Some(code) = language_code_for_menu_id(id) {

@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { UnlistenFn } from "@tauri-apps/api/event";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { check, type Update } from "@tauri-apps/plugin-updater";
 import { useTranslation } from "react-i18next";
 import i18n, {
   LANGUAGE_LABELS,
@@ -15,6 +17,7 @@ import ModelBreakdown from "./components/ModelBreakdown";
 import PerformanceChart from "./components/PerformanceChart";
 import SettingsModal from "./components/SettingsModal";
 import TokenUsageChart from "./components/TokenUsageChart";
+import UpdateBanner, { type UpdateStatus } from "./components/UpdateBanner";
 import type {
   AnalyticsFilter,
   AnalyticsReport,
@@ -168,6 +171,89 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [warningsOpen, setWarningsOpen] = useState(true);
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>("idle");
+  const [availableUpdate, setAvailableUpdate] = useState<Update | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [downloadProgress, setDownloadProgress] = useState<number | null>(
+    null,
+  );
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+
+  const checkForUpdates = useCallback(
+    async (manual: boolean) => {
+      if (!("__TAURI_INTERNALS__" in window)) {
+        if (!manual) return;
+        setUpdateStatus("error");
+        setUpdateError(t("updater.unavailable"));
+        setBannerDismissed(false);
+        return;
+      }
+      setUpdateStatus("checking");
+      setUpdateError(null);
+      if (manual) setBannerDismissed(false);
+      try {
+        const update = await check();
+        if (update) {
+          setAvailableUpdate(update);
+          setUpdateStatus("available");
+          setBannerDismissed(false);
+        } else {
+          setAvailableUpdate(null);
+          setUpdateStatus(manual ? "up-to-date" : "idle");
+        }
+      } catch (e) {
+        if (manual) {
+          setUpdateStatus("error");
+          setUpdateError(e instanceof Error ? e.message : String(e));
+          setBannerDismissed(false);
+        } else {
+          // Silent startup check: never surface offline/dev-mode failures.
+          setUpdateStatus("idle");
+        }
+      }
+    },
+    [t],
+  );
+
+  // Keep the tray listener on the latest logic without re-subscribing.
+  const checkForUpdatesRef = useRef(checkForUpdates);
+  checkForUpdatesRef.current = checkForUpdates;
+
+  const installUpdate = useCallback(async () => {
+    if (!availableUpdate) return;
+    setUpdateStatus("downloading");
+    setDownloadProgress(0);
+    setUpdateError(null);
+    let downloadedBytes = 0;
+    let totalBytes = 0;
+    try {
+      await availableUpdate.downloadAndInstall((event) => {
+        switch (event.event) {
+          case "Started":
+            totalBytes = event.data.contentLength ?? 0;
+            downloadedBytes = 0;
+            setDownloadProgress(totalBytes > 0 ? 0 : null);
+            break;
+          case "Progress":
+            downloadedBytes += event.data.chunkLength;
+            if (totalBytes > 0) {
+              setDownloadProgress(
+                Math.min(100, Math.round((downloadedBytes / totalBytes) * 100)),
+              );
+            }
+            break;
+          case "Finished":
+            setDownloadProgress(100);
+            break;
+        }
+      });
+      await relaunch();
+    } catch (e) {
+      setUpdateStatus("error");
+      setUpdateError(e instanceof Error ? e.message : String(e));
+      setDownloadProgress(null);
+    }
+  }, [availableUpdate]);
 
   // Load persisted settings first so the analytics fetch uses customPath.
   useEffect(() => {
@@ -243,6 +329,13 @@ export default function App() {
     refreshKey,
   ]);
 
+  // Silent update check once at startup (guarded outside Tauri).
+  useEffect(() => {
+    if ("__TAURI_INTERNALS__" in window) {
+      void checkForUpdatesRef.current(false);
+    }
+  }, []);
+
   // Tray events; guarded so previewing outside Tauri never crashes.
   useEffect(() => {
     if (!("__TAURI_INTERNALS__" in window)) return;
@@ -251,6 +344,7 @@ export default function App() {
     Promise.all([
       listen("tray-refresh", () => setRefreshKey((k) => k + 1)),
       listen("tray-open-settings", () => setSettingsOpen(true)),
+      listen("tray-check-updates", () => void checkForUpdatesRef.current(true)),
       listen<string>("tray-language-changed", (event) => {
         const next = normalizeLanguage(event.payload);
         void i18n.changeLanguage(next);
@@ -423,6 +517,21 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-4 p-6">
+        {!bannerDismissed &&
+          updateStatus !== "idle" &&
+          updateStatus !== "checking" && (
+            <UpdateBanner
+              status={updateStatus}
+              version={availableUpdate?.version ?? null}
+              notes={availableUpdate?.body ?? null}
+              progress={downloadProgress}
+              error={updateError}
+              onInstall={() => void installUpdate()}
+              onRetry={() => void checkForUpdates(true)}
+              onDismiss={() => setBannerDismissed(true)}
+            />
+          )}
+
         {error && (
           <div className="flex items-center gap-3 rounded-xl border border-rose-900 bg-rose-950/60 px-4 py-3 text-sm text-rose-300">
             <Icon name="warning" size={18} className="shrink-0" />
@@ -491,6 +600,10 @@ export default function App() {
           customPath={settings?.customPath ?? null}
           onClose={() => setSettingsOpen(false)}
           onSave={handleSaveSettings}
+          updateStatus={updateStatus}
+          availableVersion={availableUpdate?.version ?? null}
+          updateError={updateError}
+          onCheckUpdates={() => void checkForUpdates(true)}
         />
       )}
     </div>

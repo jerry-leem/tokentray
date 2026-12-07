@@ -16,7 +16,7 @@
 | Phase 2 | Local Data Parser | 완료 | 읽기 전용 SQLite(v2 `session_message` + v1 `message`)·레거시 JSON·TPS/TTFT 파싱 및 57개 단위 테스트 |
 | Phase 3 | Analytics UI & Charts | 완료 | Tauri IPC·로컬 설정 영속화, Recharts 대시보드·차트(토큰·캐시·TPS/TTFT·모델), 64개 테스트 |
 | Phase 4 | i18n | 완료 | `react-i18next` 5개 언어(`ko`/`en`/`ja`/`zh-CN`/`vi`) + Rust 시스템 트레이 양방향 언어 동기화, 76개 테스트 |
-| Phase 5 | Updater & Release Pipeline | 대기 | 다음 세션 시작 지점 (`tauri-plugin-updater` + GitHub Actions `jerry-leem/tokentray`) |
+| Phase 5 | Updater & Release Pipeline | 완료 | `tauri-plugin-updater`/`tauri-plugin-process`, 업데이트 배너·설정 UI, 5개 언어 번역(98키), GitHub Actions 릴리즈 파이프라인 |
 
 ---
 
@@ -143,16 +143,30 @@
 
 ---
 
-## 다음 세션 인계 사항 (Phase 5: Updater & Release Pipeline)
+## Phase 5: Updater & Release Pipeline (완료)
 
-다음 세션에서는 **Phase 5 - Updater & Release Pipeline**을 진행합니다.
+### 완료 내역
+- **Tauri v2 Updater & Process 플러그인 설정 (`src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `src-tauri/capabilities/default.json`, `src-tauri/tauri.conf.json`, `src-tauri/src/tray.rs`)**:
+  - `tauri-plugin-updater = "2"`, `tauri-plugin-process = "2"` 의존성 추가 및 `run()`에 두 플러그인 등록.
+  - `src-tauri/capabilities/default.json`에 `"updater:default"`, `"process:default"` 권한 추가.
+  - `src-tauri/tauri.conf.json`에 `bundle.createUpdaterArtifacts: true` 및 `plugins.updater` (`endpoints`: `https://github.com/jerry-leem/tokentray/releases/latest/download/latest.json`, `pubkey`) 구성.
+  - `src-tauri/src/tray.rs`의 `check_updates` 메뉴 클릭 시 메인 창을 표시·포커스(`show_main_window`)한 뒤 `tray-check-updates` 이벤트를 발행하도록 연결.
+  - `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json` 버전 모두 `0.1.0` 일치 확인.
+- **프론트엔드 업데이터 UI 및 플로우 (`src/components/UpdateBanner.tsx`, `src/App.tsx`, `src/components/SettingsModal.tsx`, `src/i18n/locales/*.json`)**:
+  - `@tauri-apps/plugin-updater`, `@tauri-apps/plugin-process` 설치 (`package.json`, `package-lock.json`).
+  - `src/components/UpdateBanner.tsx` 신규 구현: 로컬 번들 Google Material Symbols(`<Icon />`)만 사용하며 새 버전 알림(`upgrade`), 릴리즈 노트, 다운로드 진행률 바(`Started`/`Progress`/`Finished`), "업데이트 후 다시 시작" 버튼(`downloadAndInstall` + `relaunch`), 최신 버전/오류/닫기 상태 지원.
+  - `src/App.tsx`: 앱 시작 시 조용한 자동 업데이트 확인(네트워크 오류·개발 모드 실패 시 무시), 트레이 `tray-check-updates` 이벤트 및 설정에서의 수동 확인 연동.
+  - `src/components/SettingsModal.tsx`: `@tauri-apps/api/app`의 `getVersion()` 기반 현재 버전 표시(폴백 `0.1.0`), `upgrade` 아이콘이 있는 "업데이트 확인" 버튼 및 상태 피드백 추가.
+  - 5개 로케일 JSON(`en.json`, `ko.json`, `ja.json`, `zh-CN.json`, `vi.json`)에 `updater` 섹션 10개 키와 `settings` 3개 키 추가(파일당 98개 키 100% 일치).
+- **GitHub Actions 릴리즈 파이프라인 (`.github/workflows/release.yml`)**:
+  - `v*.*.*` 태그 푸시 및 `workflow_dispatch` 트리거, `permissions: contents: write`.
+  - 4개 매트릭스 빌드 타깃(`macos-latest` arm64/x86_64, `ubuntu-22.04`, `windows-latest`) 및 `tauri-apps/tauri-action@v0` (`includeUpdaterJson: true`, `tagName: 'v__VERSION__'`, `releaseDraft: false`) 구성.
 
-- **Tauri 업데이터 플러그인 설정 (`src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/src/lib.rs`, `src-tauri/capabilities/`)**:
-  - `tauri-plugin-updater` 및 `tauri-plugin-process` 의존성/권한 추가.
-  - `tauri.conf.json`에 업데이터 엔드포인트(`https://github.com/jerry-leem/tokentray/releases/latest/download/latest.json`) 및 공개키(`pubkey`) 자리/설정 구성.
-- **프론트엔드 업데이트 배너 및 수동 확인 (`src/components/UpdateBanner.tsx`, `src/App.tsx`, `src/i18n/locales/*.json`)**:
-  - 앱 시작 시 백그라운드 업데이트 확인 및 트레이 메뉴(`tray-check-updates`) / 설정에서의 수동 확인(`upgrade` 아이콘) 연동.
-  - 5개 언어로 번역된 업데이트 배너(릴리스 노트, "업데이트 및 재시작" 버튼, 다운로드 진행 상태) 구현.
-- **GitHub Actions 릴리스 파이프라인 (`.github/workflows/release.yml`)**:
-  - `v*.*.*` 태그 푸시 시 `windows-latest`(MSI/NSIS), `macos-latest`(arm64/x64 DMG), `ubuntu-22.04`(AppImage/deb) 매트릭스 빌드.
-  - `tauri-apps/tauri-action`과 `TAURI_SIGNING_PRIVATE_KEY` 시크릿을 사용해 서명 및 `latest.json` 포함 GitHub Release 자동 발행.
+### 검증 결과
+- `./node_modules/.bin/tsc --noEmit`: 통과 (exit 0)
+- `./node_modules/.bin/vite build`: 통과 (exit 0, `material-symbols-rounded` woff2 로컬 번들 유지 확인)
+- 5개 로케일 JSON 키 정합성 검증: 98개 키 전부 일치 (누락 0, 여분 0, exit 0)
+- `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check`: 통과 (exit 0)
+- `cargo test --manifest-path src-tauri/Cargo.toml`: 76개 단위 테스트 전부 통과 (76 passed, 0 failed, exit 0)
+- `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings`: 경고 없이 통과 (exit 0)
+- `.github/workflows/release.yml` YAML 문법 검증: 통과 (4개 매트릭스 항목 확인, exit 0)

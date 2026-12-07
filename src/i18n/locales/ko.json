@@ -102,6 +102,21 @@
     "reset": "기본값으로 재설정",
     "cancel": "취소",
     "save": "저장",
-    "saving": "저장 중…"
+    "saving": "저장 중…",
+    "updates": "업데이트",
+    "currentVersion": "현재 버전",
+    "checkUpdates": "업데이트 확인"
+  },
+  "updater": {
+    "unavailable": "업데이터는 데스크톱 앱에서만 사용할 수 있습니다.",
+    "availableTitle": "새 업데이트: v{{version}}",
+    "updateAndRestart": "업데이트 후 다시 시작",
+    "downloading": "다운로드 중…",
+    "downloadingProgress": "다운로드 중… {{percent}}%",
+    "upToDate": "최신 버전입니다",
+    "errorMessage": "업데이트 실패: {{error}}",
+    "checking": "업데이트 확인 중…",
+    "availableShort": "새 버전 v{{version}} 사용 가능",
+    "dismiss": "닫기"
   }
 }

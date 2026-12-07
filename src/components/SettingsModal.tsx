@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
 import { Trans, useTranslation } from "react-i18next";
 import type { DataSourceInfo } from "../types/analytics";
 import Icon from "./Icon";
+import type { UpdateStatus } from "./UpdateBanner";
 
 interface SettingsModalProps {
   source: DataSourceInfo | null;
@@ -9,6 +11,10 @@ interface SettingsModalProps {
   onClose: () => void;
   /** Saves the new custom path (or `null` for default) and refreshes data. */
   onSave: (customPath: string | null) => Promise<void>;
+  updateStatus: UpdateStatus;
+  availableVersion: string | null;
+  updateError: string | null;
+  onCheckUpdates: () => void;
 }
 
 const KIND_LABEL_KEYS: Record<DataSourceInfo["kind"], string> = {
@@ -22,11 +28,31 @@ export default function SettingsModal({
   customPath,
   onClose,
   onSave,
+  updateStatus,
+  availableVersion,
+  updateError,
+  onCheckUpdates,
 }: SettingsModalProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState(customPath ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [appVersion, setAppVersion] = useState("0.1.0");
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!("__TAURI_INTERNALS__" in window)) return;
+    getVersion()
+      .then((v) => {
+        if (!cancelled) setAppVersion(v);
+      })
+      .catch(() => {
+        // Keep the fallback version outside Tauri or on failure.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -128,6 +154,58 @@ export default function SettingsModal({
             components={{ 0: <code />, 1: <code /> }}
           />
         </p>
+
+        <section className="mt-5 rounded-lg border border-slate-800 bg-slate-950 p-3 text-sm">
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">
+            {t("settings.updates")}
+          </p>
+          <div className="flex items-center gap-2">
+            <span className="text-slate-500">
+              {t("settings.currentVersion")}
+            </span>
+            <span className="text-slate-200">v{appVersion}</span>
+            <button
+              type="button"
+              onClick={onCheckUpdates}
+              disabled={
+                updateStatus === "checking" || updateStatus === "downloading"
+              }
+              className="ml-auto flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+            >
+              <Icon
+                name={updateStatus === "checking" ? "progress_activity" : "upgrade"}
+                size={16}
+                className={updateStatus === "checking" ? "animate-spin" : undefined}
+              />
+              {t("settings.checkUpdates")}
+            </button>
+          </div>
+          {updateStatus === "checking" && (
+            <p className="mt-2 text-xs text-slate-400">
+              {t("updater.checking")}
+            </p>
+          )}
+          {updateStatus === "up-to-date" && (
+            <p className="mt-2 text-xs text-emerald-400">
+              {t("updater.upToDate")}
+            </p>
+          )}
+          {updateStatus === "available" && (
+            <p className="mt-2 text-xs text-amber-400">
+              {t("updater.availableShort", { version: availableVersion ?? "" })}
+            </p>
+          )}
+          {updateStatus === "downloading" && (
+            <p className="mt-2 text-xs text-amber-400">
+              {t("updater.downloading")}
+            </p>
+          )}
+          {updateStatus === "error" && (
+            <p className="mt-2 text-xs text-rose-400">
+              {t("updater.errorMessage", { error: updateError ?? "" })}
+            </p>
+          )}
+        </section>
 
         {error && (
           <p className="mt-3 flex items-start gap-1.5 text-sm text-rose-400">
