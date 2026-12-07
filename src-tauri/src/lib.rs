@@ -1,5 +1,8 @@
 mod tray;
 
+pub mod models;
+pub mod parser;
+
 use tauri::WindowEvent;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
