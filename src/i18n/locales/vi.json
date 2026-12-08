@@ -19,6 +19,7 @@
     "allModels": "Tất cả mô hình",
     "language": "Ngôn ngữ",
     "refresh": "Làm mới phân tích",
+    "changelog": "Nhật ký cập nhật",
     "openSettings": "Mở cài đặt"
   },
   "state": {
@@ -111,6 +112,7 @@
     "saving": "Đang lưu…",
     "updates": "Cập nhật",
     "currentVersion": "Phiên bản hiện tại",
+    "viewChangelog": "Nhật ký cập nhật",
     "checkUpdates": "Kiểm tra bản cập nhật",
     "proxyUrl": "Proxy cập nhật (tùy chọn)",
     "proxyPlaceholder": "http://proxy.company.com:8080 hoặc socks5h://127.0.0.1:1080",
@@ -127,5 +129,24 @@
     "checking": "Đang kiểm tra bản cập nhật…",
     "availableShort": "Phiên bản v{{version}} đã sẵn sàng",
     "dismiss": "Đóng"
+  },
+  "changelog": {
+    "title": "Nhật ký cập nhật",
+    "refresh": "Làm mới",
+    "close": "Đóng",
+    "loading": "Đang tải nhật ký cập nhật…",
+    "empty": "Không có nhật ký cập nhật nào.",
+    "currentBadge": "Hiện tại",
+    "sourceRemote": "GitHub mới nhất",
+    "sourceBundled": "Bản tích hợp",
+    "offlineNotice": "Không thể tải nhật ký cập nhật mới nhất từ GitHub. Đang hiển thị bản tích hợp trong ứng dụng.",
+    "loadError": "Tải nhật ký cập nhật thất bại: {{error}}",
+    "retry": "Thử lại",
+    "types": {
+      "added": "Thêm mới",
+      "changed": "Thay đổi",
+      "fixed": "Sửa lỗi",
+      "removed": "Đã xóa"
+    }
   }
 }

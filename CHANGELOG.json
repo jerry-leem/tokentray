@@ -1,0 +1,69 @@
+{
+  "releases": [
+    {
+      "version": "0.1.2",
+      "date": "2026-12-08",
+      "summary": {
+        "ko": "자동 업데이터 프록시 지원 및 macOS 설치 스크립트 추가",
+        "en": "Updater proxy support and macOS installer script"
+      },
+      "changes": [
+        {
+          "type": "added",
+          "ko": "Windows 프록시(PAC·WPAD·SOCKS) 자동 감지 및 설정 내 수동 프록시 URL 입력 지원",
+          "en": "Automatic Windows proxy detection (PAC, WPAD, SOCKS) and manual proxy URL option in Settings"
+        },
+        {
+          "type": "added",
+          "ko": "macOS 자동 설치 스크립트(scripts/install-macos.sh) 및 README 설치 안내 추가",
+          "en": "Added macOS auto-install script (scripts/install-macos.sh) and installation guide in README"
+        }
+      ]
+    },
+    {
+      "version": "0.1.1",
+      "date": "2026-12-08",
+      "summary": {
+        "ko": "토큰 집계 및 TPS/TTFT 계산 정확도 개선",
+        "en": "Improved token accounting and TPS/TTFT calculation accuracy"
+      },
+      "changes": [
+        {
+          "type": "changed",
+          "ko": "실제 처리 토큰을 분리하고 가중 TPS 및 중앙값 TTFT 기준으로 지표 계산 개선",
+          "en": "Separated processed tokens and improved metrics using weighted TPS and median TTFT"
+        },
+        {
+          "type": "fixed",
+          "ko": "토큰 집계 시 발생하던 이중 차감 문제 수정",
+          "en": "Fixed double subtraction issue in token usage aggregation"
+        }
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-07",
+      "summary": {
+        "ko": "TokenTray 첫 릴리즈 — 시스템 트레이 토큰 분석 대시보드",
+        "en": "Initial TokenTray release — system tray token analytics dashboard"
+      },
+      "changes": [
+        {
+          "type": "added",
+          "ko": "OpenCode 로컬 SQLite·JSON 데이터 파서 및 모델별 토큰/캐시 적중률/TPS/TTFT 분석 대시보드 구현",
+          "en": "Implemented OpenCode local SQLite/JSON parser and analytics dashboard for token usage, cache hit rate, TPS, and TTFT"
+        },
+        {
+          "type": "added",
+          "ko": "5개 언어(한국어·영어·일본어·중국어·베트남어) 다국어 지원 및 시스템 트레이 메뉴 동기화",
+          "en": "Added 5-language i18n support (ko, en, ja, zh-CN, vi) with synchronized system tray menu"
+        },
+        {
+          "type": "added",
+          "ko": "앱 내 자동 업데이터 및 멀티 OS(macOS·Windows·Linux) 릴리즈 파이프라인 구성",
+          "en": "Added in-app auto-updater and multi-OS (macOS, Windows, Linux) release pipeline"
+        }
+      ]
+    }
+  ]
+}

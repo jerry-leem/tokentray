@@ -19,6 +19,7 @@
     "allModels": "All Models",
     "language": "Language",
     "refresh": "Refresh analytics",
+    "changelog": "Release notes",
     "openSettings": "Open settings"
   },
   "state": {
@@ -111,6 +112,7 @@
     "saving": "Saving…",
     "updates": "Updates",
     "currentVersion": "Current version",
+    "viewChangelog": "Release Notes",
     "checkUpdates": "Check for Updates",
     "proxyUrl": "Update proxy (optional)",
     "proxyPlaceholder": "http://proxy.company.com:8080 or socks5h://127.0.0.1:1080",
@@ -127,5 +129,24 @@
     "checking": "Checking for updates…",
     "availableShort": "Version {{version}} is available",
     "dismiss": "Dismiss"
+  },
+  "changelog": {
+    "title": "Release Notes",
+    "refresh": "Refresh",
+    "close": "Close",
+    "loading": "Loading release notes…",
+    "empty": "No release notes available.",
+    "currentBadge": "Current",
+    "sourceRemote": "GitHub Live",
+    "sourceBundled": "Bundled",
+    "offlineNotice": "Could not fetch the latest release notes from GitHub. Showing the bundled copy instead.",
+    "loadError": "Failed to load release notes: {{error}}",
+    "retry": "Retry",
+    "types": {
+      "added": "Added",
+      "changed": "Changed",
+      "fixed": "Fixed",
+      "removed": "Removed"
+    }
   }
 }

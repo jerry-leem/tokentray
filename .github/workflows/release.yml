@@ -54,6 +54,16 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Generate release notes
+        id: release_notes
+        shell: bash
+        run: |
+          {
+            echo 'release_notes<<RELEASE_NOTES_EOF'
+            node scripts/format-release-notes.mjs
+            echo 'RELEASE_NOTES_EOF'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Build and publish release
         uses: tauri-apps/tauri-action@v0
         env:
@@ -63,7 +73,7 @@ jobs:
         with:
           tagName: 'v__VERSION__'
           releaseName: 'TokenTray v__VERSION__'
-          releaseBody: 'See the assets below to download and install TokenTray.'
+          releaseBody: ${{ steps.release_notes.outputs.release_notes }}
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
@@ -80,4 +90,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          gh release edit "v${VERSION}" --draft=false
+          node scripts/format-release-notes.mjs "${VERSION}" > /tmp/release-notes.md
+          gh release edit "v${VERSION}" --draft=false --notes-file /tmp/release-notes.md

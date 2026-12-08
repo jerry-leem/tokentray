@@ -19,6 +19,7 @@
     "allModels": "すべてのモデル",
     "language": "言語",
     "refresh": "分析を更新",
+    "changelog": "更新履歴",
     "openSettings": "設定を開く"
   },
   "state": {
@@ -111,6 +112,7 @@
     "saving": "保存中…",
     "updates": "アップデート",
     "currentVersion": "現在のバージョン",
+    "viewChangelog": "更新履歴",
     "checkUpdates": "アップデートを確認",
     "proxyUrl": "アップデート用プロキシ（任意）",
     "proxyPlaceholder": "http://proxy.company.com:8080 または socks5h://127.0.0.1:1080",
@@ -127,5 +129,24 @@
     "checking": "アップデートを確認中…",
     "availableShort": "新しいバージョン v{{version}} が利用可能です",
     "dismiss": "閉じる"
+  },
+  "changelog": {
+    "title": "更新履歴",
+    "refresh": "更新",
+    "close": "閉じる",
+    "loading": "更新履歴を読み込み中…",
+    "empty": "表示できる更新履歴がありません。",
+    "currentBadge": "現在",
+    "sourceRemote": "GitHub 最新",
+    "sourceBundled": "内蔵履歴",
+    "offlineNotice": "GitHub から最新の更新履歴を取得できなかったため、アプリ内蔵の履歴を表示しています。",
+    "loadError": "更新履歴の読み込みに失敗しました: {{error}}",
+    "retry": "再試行",
+    "types": {
+      "added": "追加",
+      "changed": "変更",
+      "fixed": "修正",
+      "removed": "削除"
+    }
   }
 }

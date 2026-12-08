@@ -3863,6 +3863,7 @@ dependencies = [
  "chrono",
  "reqwest",
  "rusqlite",
+ "rustls",
  "serde",
  "serde_json",
  "tauri",

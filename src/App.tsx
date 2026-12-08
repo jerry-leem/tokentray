@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { relaunch } from "@tauri-apps/plugin-process";
@@ -11,6 +12,7 @@ import i18n, {
   SUPPORTED_LANGUAGES,
 } from "./i18n";
 import CacheHitRateChart from "./components/CacheHitRateChart";
+import ChangelogModal from "./components/ChangelogModal";
 import Icon from "./components/Icon";
 import KpiCards from "./components/KpiCards";
 import ModelBreakdown from "./components/ModelBreakdown";
@@ -169,6 +171,8 @@ export default function App() {
   const [customEnd, setCustomEnd] = useState(() => formatLocalDate(new Date()));
   const [selectedModel, setSelectedModel] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(false);
+  const [appVersion, setAppVersion] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [warningsOpen, setWarningsOpen] = useState(true);
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>("idle");
@@ -288,6 +292,22 @@ export default function App() {
       i18n.resolvedLanguage ?? i18n.language,
     );
   });
+
+  // App version for highlighting the current release in the changelog.
+  useEffect(() => {
+    let cancelled = false;
+    if (!("__TAURI_INTERNALS__" in window)) return;
+    getVersion()
+      .then((v) => {
+        if (!cancelled) setAppVersion(v);
+      })
+      .catch(() => {
+        // Keep null on failure (e.g. preview outside Tauri).
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Re-fetch whenever the filter, data path, or a manual/tray refresh changes.
   useEffect(() => {
@@ -522,6 +542,15 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => setChangelogOpen(true)}
+              title={t("controls.changelog")}
+              aria-label={t("controls.changelog")}
+              className={ICON_BUTTON_CLASS}
+            >
+              <Icon name="history" size={18} />
+            </button>
+            <button
+              type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label={t("controls.openSettings")}
               className={ICON_BUTTON_CLASS}
@@ -623,8 +652,18 @@ export default function App() {
           onCheckUpdates={(proxyOverride) =>
             void checkForUpdates(true, proxyOverride)
           }
+          onOpenChangelog={() => {
+            setSettingsOpen(false);
+            setChangelogOpen(true);
+          }}
         />
       )}
+
+      <ChangelogModal
+        open={changelogOpen}
+        onClose={() => setChangelogOpen(false)}
+        currentVersion={appVersion}
+      />
     </div>
   );
 }

@@ -19,6 +19,7 @@
     "allModels": "모든 모델",
     "language": "언어",
     "refresh": "분석 새로 고침",
+    "changelog": "업데이트 기록",
     "openSettings": "설정 열기"
   },
   "state": {
@@ -111,6 +112,7 @@
     "saving": "저장 중…",
     "updates": "업데이트",
     "currentVersion": "현재 버전",
+    "viewChangelog": "업데이트 기록",
     "checkUpdates": "업데이트 확인",
     "proxyUrl": "업데이트 프록시 (선택)",
     "proxyPlaceholder": "http://proxy.company.com:8080 또는 socks5h://127.0.0.1:1080",
@@ -127,5 +129,24 @@
     "checking": "업데이트 확인 중…",
     "availableShort": "새 버전 v{{version}} 사용 가능",
     "dismiss": "닫기"
+  },
+  "changelog": {
+    "title": "업데이트 기록",
+    "refresh": "새로 고침",
+    "close": "닫기",
+    "loading": "업데이트 기록 불러오는 중…",
+    "empty": "표시할 업데이트 기록이 없습니다.",
+    "currentBadge": "현재 버전",
+    "sourceRemote": "GitHub 최신",
+    "sourceBundled": "내장 기록",
+    "offlineNotice": "GitHub에서 최신 업데이트 기록을 불러오지 못해 앱에 내장된 기록을 표시하고 있습니다.",
+    "loadError": "업데이트 기록을 불러오지 못했습니다: {{error}}",
+    "retry": "다시 시도",
+    "types": {
+      "added": "추가",
+      "changed": "변경",
+      "fixed": "수정",
+      "removed": "삭제"
+    }
   }
 }

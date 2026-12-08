@@ -1,5 +1,6 @@
 mod tray;
 
+pub mod changelog;
 pub mod models;
 pub mod parser;
 pub mod proxy;
@@ -59,6 +60,14 @@ async fn resolve_update_proxy(
     .map_err(|e| format!("Failed to resolve update proxy: {e}"))
 }
 
+#[tauri::command]
+async fn get_changelog(app: tauri::AppHandle) -> Result<changelog::ChangelogResponse, String> {
+    let manual_proxy = settings::load_settings(&app)
+        .ok()
+        .and_then(|saved| saved.proxy_url);
+    changelog::fetch_changelog(manual_proxy).await
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -85,7 +94,8 @@ pub fn run() {
             get_settings,
             save_settings,
             set_tray_language,
-            resolve_update_proxy
+            resolve_update_proxy,
+            get_changelog
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

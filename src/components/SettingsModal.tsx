@@ -16,6 +16,8 @@ interface SettingsModalProps {
   availableVersion: string | null;
   updateError: string | null;
   onCheckUpdates: (proxyOverride?: string | null) => void;
+  /** Closes settings and opens the changelog modal. */
+  onOpenChangelog: () => void;
 }
 
 const KIND_LABEL_KEYS: Record<DataSourceInfo["kind"], string> = {
@@ -34,6 +36,7 @@ export default function SettingsModal({
   availableVersion,
   updateError,
   onCheckUpdates,
+  onOpenChangelog,
 }: SettingsModalProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState(customPath ?? "");
@@ -167,6 +170,14 @@ export default function SettingsModal({
               {t("settings.currentVersion")}
             </span>
             <span className="text-slate-200">v{appVersion}</span>
+            <button
+              type="button"
+              onClick={onOpenChangelog}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+            >
+              <Icon name="history" size={14} />
+              {t("settings.viewChangelog")}
+            </button>
             <button
               type="button"
               onClick={() => onCheckUpdates(proxyValue.trim() || null)}
