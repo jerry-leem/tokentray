@@ -457,12 +457,16 @@ mod tests {
         // 2000 ms streaming window -> 75 tps.
         assert!((v2.ttft_ms.unwrap() - 1500.0).abs() < 1e-9);
         assert!((v2.tps.unwrap() - 75.0).abs() < 1e-9);
+        assert_eq!(v2.tps_gen_tokens, Some(150));
+        assert_eq!(v2.tps_duration_ms, Some(2000));
 
         // Explicit role still works; missing perf fields yield None.
         let with_role = records.iter().find(|r| r.provider_id == "openai").unwrap();
         assert_eq!(with_role.model_id, "gpt-5");
         assert_eq!(with_role.ttft_ms, None);
         assert_eq!(with_role.tps, None);
+        assert_eq!(with_role.tps_gen_tokens, None);
+        assert_eq!(with_role.tps_duration_ms, None);
     }
 
     fn add_v2_table_with_row(db_path: &Path, provider: &str, model: &str) {

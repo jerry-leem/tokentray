@@ -322,17 +322,15 @@ fn extract_ttft_ms(value: &Value) -> Option<f64> {
     (first_token >= created).then(|| (first_token - created) as f64)
 }
 
-/// Tokens per second over the pure streaming generation window
-/// (`streamed - firstToken`): generated tokens divided by the window in
-/// seconds. `None` when the window or generated tokens are unavailable.
-fn extract_tps(value: &Value, gen_tokens: u64) -> Option<f64> {
+/// Streaming generation window (`streamed - firstToken`) in ms together
+/// with the generated token count, when the window is valid and tokens
+/// were generated. `None` when the window or generated tokens are
+/// unavailable.
+fn extract_tps_window(value: &Value, gen_tokens: u64) -> Option<(u64, u64)> {
     let first_token = time_field_ms(value, "firstToken")?;
     let streamed = time_field_ms(value, "streamed")?;
-    if streamed > first_token && gen_tokens > 0 {
-        Some(gen_tokens as f64 * 1000.0 / (streamed - first_token) as f64)
-    } else {
-        None
-    }
+    (streamed > first_token && gen_tokens > 0)
+        .then(|| (gen_tokens, (streamed - first_token) as u64))
 }
 
 /// Parse one OpenCode assistant message payload (the JSON stored in the
@@ -379,7 +377,13 @@ pub(crate) fn parse_message_value_with_fallback(
     let cache_write = cache.and_then(|c| json_u64(c, "write")).unwrap_or(0);
     let cost = json_f64(value, "cost").unwrap_or(0.0);
     let ttft_ms = extract_ttft_ms(value);
-    let tps = extract_tps(value, output + reasoning);
+    let gen_tokens = output + reasoning;
+    let tps_window = extract_tps_window(value, gen_tokens);
+    let tps = tps_window.map(|(tokens, duration_ms)| tokens as f64 * 1000.0 / duration_ms as f64);
+    let (tps_gen_tokens, tps_duration_ms) = match tps_window {
+        Some((tokens, duration_ms)) => (Some(tokens), Some(duration_ms)),
+        None => (None, None),
+    };
 
     Some(MessageRecord {
         date,
@@ -393,6 +397,8 @@ pub(crate) fn parse_message_value_with_fallback(
         cost,
         ttft_ms,
         tps,
+        tps_gen_tokens,
+        tps_duration_ms,
     })
 }
 
@@ -792,6 +798,8 @@ mod tests {
         assert!((record.ttft_ms.unwrap() - 1500.0).abs() < 1e-9);
         // 150 generated tokens over 2000 ms -> 75 tokens/s.
         assert!((record.tps.unwrap() - 75.0).abs() < 1e-9);
+        assert_eq!(record.tps_gen_tokens, Some(150));
+        assert_eq!(record.tps_duration_ms, Some(2000));
     }
 
     #[test]
@@ -809,6 +817,8 @@ mod tests {
         let record = parse_message_value(&payload).unwrap();
         assert!((record.ttft_ms.unwrap() - 1000.0).abs() < 1e-9);
         assert!((record.tps.unwrap() - 50.0).abs() < 1e-9);
+        assert_eq!(record.tps_gen_tokens, Some(200));
+        assert_eq!(record.tps_duration_ms, Some(4000));
     }
 
     #[test]
@@ -822,6 +832,8 @@ mod tests {
         let record = parse_message_value(&payload).unwrap();
         assert_eq!(record.ttft_ms, None);
         assert_eq!(record.tps, None);
+        assert_eq!(record.tps_gen_tokens, None);
+        assert_eq!(record.tps_duration_ms, None);
 
         // No time object at all.
         let payload = serde_json::json!({
@@ -832,6 +844,8 @@ mod tests {
         let record = parse_message_value(&payload).unwrap();
         assert_eq!(record.ttft_ms, None);
         assert_eq!(record.tps, None);
+        assert_eq!(record.tps_gen_tokens, None);
+        assert_eq!(record.tps_duration_ms, None);
     }
 
     #[test]
@@ -849,6 +863,8 @@ mod tests {
         let record = parse_message_value(&payload).unwrap();
         assert!((record.ttft_ms.unwrap() - 1000.0).abs() < 1e-9);
         assert_eq!(record.tps, None);
+        assert_eq!(record.tps_gen_tokens, None);
+        assert_eq!(record.tps_duration_ms, None);
 
         // Zero output + reasoning -> tps None even with a valid window.
         let payload = perf_payload(
@@ -862,6 +878,8 @@ mod tests {
         );
         let record = parse_message_value(&payload).unwrap();
         assert_eq!(record.tps, None);
+        assert_eq!(record.tps_gen_tokens, None);
+        assert_eq!(record.tps_duration_ms, None);
 
         // firstToken < created -> ttft None; tps unaffected.
         let payload = perf_payload(
@@ -877,6 +895,8 @@ mod tests {
         assert_eq!(record.ttft_ms, None);
         // Window firstToken..streamed = 4000 ms, 100 tokens -> 25 tps.
         assert!((record.tps.unwrap() - 25.0).abs() < 1e-9);
+        assert_eq!(record.tps_gen_tokens, Some(100));
+        assert_eq!(record.tps_duration_ms, Some(4000));
 
         // firstToken == created -> ttft Some(0.0).
         let payload = perf_payload(
@@ -906,6 +926,8 @@ mod tests {
         let record = parse_message_value(&payload).unwrap();
         assert!((record.ttft_ms.unwrap() - 1000.0).abs() < 1e-9);
         assert!((record.tps.unwrap() - 50.0).abs() < 1e-9);
+        assert_eq!(record.tps_gen_tokens, Some(100));
+        assert_eq!(record.tps_duration_ms, Some(2000));
     }
 
     #[test]

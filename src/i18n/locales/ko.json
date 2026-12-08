@@ -33,19 +33,22 @@
     "warningsCount": "경고 {{count}}개"
   },
   "kpi": {
-    "totalTokens": "총 토큰",
-    "totalTokensTitle": "토큰 {{count}}개",
-    "totalTokensSub": "입력 {{input}} · 출력 {{output}} · 추론 {{reasoning}}",
+    "processedTokens": "실제 처리 토큰",
+    "processedTokensTitle": "실제 처리 토큰 {{processed}}개 · 전체 컨텍스트 토큰 {{total}}개(캐시 읽기 포함)",
+    "processedTokensSub": "비캐시 입력 {{input}} · 출력 {{output}}",
+    "processedTokensSubReasoning": "비캐시 입력 {{input}} · 출력 {{output}} · 추론 {{reasoning}}",
     "cacheHitRate": "KV 캐시 히트율",
     "cacheHitRateTitle": "전체 KV 캐시 히트율",
     "cacheHitRateSub": "프롬프트 토큰 {{cacheRead}} / {{totalPrompt}}",
     "cachedSaved": "절약된 캐시 토큰",
     "cachedSavedTitle": "캐시 읽기 토큰 {{count}}개",
-    "cachedSavedRequests": "요청 {{count}}회",
+    "cachedSavedSub": "전체 컨텍스트 {{total}} · 요청 {{count}}회",
     "topModel": "최다 사용 모델",
     "topModelSub": "총 토큰 기준",
-    "avgTps": "평균 TPS",
-    "avgTtft": "평균 TTFT",
+    "weightedTps": "가중 평균 TPS",
+    "weightedTpsTitle": "토큰 가중 평균: 총 생성 토큰 / 총 스트리밍 시간",
+    "ttftP50": "TTFT (p50)",
+    "ttftP50Sub": "평균 {{avg}} · 샘플 {{count}}개",
     "samples": "샘플 {{count}}개",
     "noData": "데이터 없음"
   },
@@ -69,8 +72,9 @@
     "title": "일별 TPS 및 TTFT 추이",
     "note": "OpenCode는 prefill 시간을 별도로 기록하지 않습니다. TTFT는 상한 참고값으로 사용됩니다(대기 시간, prefill, 직렬화 포함). 타이밍 샘플이 없는 날짜는 비워 둡니다.",
     "empty": "선택한 범위에 TPS 또는 TTFT 샘플이 없습니다.",
-    "avgTps": "평균 TPS (tok/s)",
-    "avgTtft": "평균 TTFT (ms)",
+    "weightedTps": "TPS (가중 평균)",
+    "medianTtft": "TTFT (p50)",
+    "avgTtft": "TTFT (평균)",
     "samples": "샘플: TPS {{tps}} · TTFT {{ttft}}"
   },
   "modelBreakdown": {
@@ -82,11 +86,13 @@
     "tokens": "토큰 {{count}}개",
     "model": "모델",
     "share": "비중",
-    "totalTokens": "총 토큰",
+    "processed": "처리 토큰",
+    "totalWithCache": "총 토큰 (캐시 포함)",
     "requests": "요청 수",
     "avgCacheHit": "평균 캐시 히트",
     "avgTps": "평균 TPS",
-    "avgTtft": "평균 TTFT"
+    "ttftP50": "TTFT (p50)",
+    "ttftAvgTitle": "평균 TTFT: {{value}}"
   },
   "settings": {
     "title": "설정",

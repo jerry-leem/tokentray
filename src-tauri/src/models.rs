@@ -37,8 +37,9 @@ pub(crate) struct MessageRecord {
     pub date: String,
     pub provider_id: String,
     pub model_id: String,
-    /// Raw `tokens.input` as reported by the provider (may already
-    /// include cache-read tokens; see [`normalize_prompt_tokens`]).
+    /// Raw `tokens.input` as reported by the provider: the uncached input
+    /// (OpenCode stores `prompt_tokens - cached_tokens` here; see
+    /// [`normalize_prompt_tokens`]).
     pub input: u64,
     pub cache_read: u64,
     pub cache_write: u64,
@@ -52,6 +53,12 @@ pub(crate) struct MessageRecord {
     /// (`(output + reasoning) * 1000 / (streamed - firstToken)`);
     /// `None` when the window or tokens are unavailable.
     pub tps: Option<f64>,
+    /// Generated tokens (`output + reasoning`) of the streaming window;
+    /// `None` together with [`Self::tps_duration_ms`] when unavailable.
+    pub tps_gen_tokens: Option<u64>,
+    /// Streaming generation window in ms (`streamed - firstToken`);
+    /// `None` when the window or tokens are unavailable.
+    pub tps_duration_ms: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -64,12 +71,17 @@ pub struct DailyStats {
     pub output: u64,
     pub reasoning: u64,
     pub total_tokens: u64,
+    /// Tokens the model actually processed: excludes cache-read tokens
+    /// reused from the KV cache (`uncached_input + cache_write + output + reasoning`).
+    pub processed_tokens: u64,
     pub total_prompt_tokens: u64,
     pub cache_hit_rate: f64,
     pub request_count: u64,
     pub cost: f64,
     pub avg_tps: Option<f64>,
     pub avg_ttft_ms: Option<f64>,
+    /// Median (p50) time to first token in ms over the TTFT samples.
+    pub median_ttft_ms: Option<f64>,
     pub tps_sample_count: u64,
     pub ttft_sample_count: u64,
 }
@@ -86,6 +98,9 @@ pub struct ModelStats {
     pub output: u64,
     pub reasoning: u64,
     pub total_tokens: u64,
+    /// Tokens the model actually processed: excludes cache-read tokens
+    /// reused from the KV cache (`uncached_input + cache_write + output + reasoning`).
+    pub processed_tokens: u64,
     pub total_prompt_tokens: u64,
     pub cache_hit_rate: f64,
     pub request_count: u64,
@@ -93,6 +108,8 @@ pub struct ModelStats {
     pub share_percent: f64,
     pub avg_tps: Option<f64>,
     pub avg_ttft_ms: Option<f64>,
+    /// Median (p50) time to first token in ms over the TTFT samples.
+    pub median_ttft_ms: Option<f64>,
     pub tps_sample_count: u64,
     pub ttft_sample_count: u64,
 }
@@ -101,6 +118,9 @@ pub struct ModelStats {
 #[serde(rename_all = "camelCase")]
 pub struct AnalyticsSummary {
     pub total_tokens: u64,
+    /// Tokens the model actually processed: excludes cache-read tokens
+    /// reused from the KV cache (`uncached_input + cache_write + output + reasoning`).
+    pub processed_tokens: u64,
     pub uncached_input: u64,
     pub cache_read: u64,
     pub cache_write: u64,
@@ -113,6 +133,8 @@ pub struct AnalyticsSummary {
     pub top_model: Option<String>,
     pub avg_tps: Option<f64>,
     pub avg_ttft_ms: Option<f64>,
+    /// Median (p50) time to first token in ms over the TTFT samples.
+    pub median_ttft_ms: Option<f64>,
     pub tps_sample_count: u64,
     pub ttft_sample_count: u64,
 }
@@ -137,45 +159,22 @@ pub struct AnalyticsFilter {
     pub model_key: Option<String>,
 }
 
-/// Providers whose reported `input` already includes `cache.read`
-/// tokens. For these, `input` is treated as the total prompt size so
-/// cache-read tokens are not counted twice.
-const INCLUSIVE_INPUT_PROVIDERS: &[&str] = &[
-    "openai",
-    "azure",
-    "openrouter",
-    "deepseek",
-    "xai",
-    "groq",
-    "google",
-    "gemini",
-    "vertex",
-];
-
 /// Split raw `tokens.input` into (uncached input, total prompt tokens).
 ///
-/// For providers whose `input` already includes `cache.read` (and when
-/// that is consistent, i.e. `raw_input >= cache_read && cache_read > 0`),
-/// the raw input is the total prompt size and `uncached = input - cache_read`.
-/// All other providers report uncached input only, so the cache-read
-/// tokens are added on top.
+/// OpenCode stores `tokens.input` as the uncached input
+/// (`prompt_tokens - cached_tokens`) for every provider, so the raw input
+/// is always counted as-is and the cache-read tokens are added on top.
+/// `provider_id` and `cache_write` are accepted for call-site symmetry but
+/// play no role in the split.
 pub fn normalize_prompt_tokens(
     provider_id: &str,
     raw_input: u64,
     cache_read: u64,
     cache_write: u64,
 ) -> (u64, u64) {
+    let _ = provider_id;
     let _ = cache_write;
-    let inclusive = INCLUSIVE_INPUT_PROVIDERS
-        .iter()
-        .any(|p| p.eq_ignore_ascii_case(provider_id))
-        && raw_input >= cache_read
-        && cache_read > 0;
-    if inclusive {
-        (raw_input - cache_read, raw_input)
-    } else {
-        (raw_input, raw_input + cache_read)
-    }
+    (raw_input, raw_input + cache_read)
 }
 
 /// KV cache hit rate in percent: `cache_read / total_prompt_tokens * 100`.
@@ -221,10 +220,10 @@ struct GroupSums {
     reasoning: u64,
     request_count: u64,
     cost: f64,
-    tps_sum: f64,
+    tps_gen_tokens_sum: u64,
+    tps_duration_ms_sum: u64,
     tps_count: u64,
-    ttft_sum: f64,
-    ttft_count: u64,
+    ttft_samples: Vec<f64>,
 }
 
 impl GroupSums {
@@ -242,28 +241,59 @@ impl GroupSums {
         self.reasoning += record.reasoning;
         self.request_count += 1;
         self.cost += record.cost;
-        if let Some(tps) = record.tps {
-            self.tps_sum += tps;
+        if let (Some(gen_tokens), Some(duration_ms)) =
+            (record.tps_gen_tokens, record.tps_duration_ms)
+        {
+            self.tps_gen_tokens_sum += gen_tokens;
+            self.tps_duration_ms_sum += duration_ms;
             self.tps_count += 1;
         }
         if let Some(ttft) = record.ttft_ms {
-            self.ttft_sum += ttft;
-            self.ttft_count += 1;
+            self.ttft_samples.push(ttft);
         }
     }
 
-    /// Arithmetic mean TPS over valid samples; `None` when there are none.
+    /// Token-weighted mean TPS: total generated tokens over the total
+    /// streaming window. `None` when there are no valid samples.
     fn avg_tps(&self) -> Option<f64> {
-        (self.tps_count > 0).then(|| self.tps_sum / self.tps_count as f64)
+        if self.tps_gen_tokens_sum == 0 || self.tps_duration_ms_sum == 0 {
+            return None;
+        }
+        Some(self.tps_gen_tokens_sum as f64 * 1000.0 / self.tps_duration_ms_sum as f64)
     }
 
     /// Arithmetic mean TTFT in ms over valid samples; `None` when there are none.
     fn avg_ttft_ms(&self) -> Option<f64> {
-        (self.ttft_count > 0).then(|| self.ttft_sum / self.ttft_count as f64)
+        if self.ttft_samples.is_empty() {
+            return None;
+        }
+        let sum: f64 = self.ttft_samples.iter().sum();
+        Some(sum / self.ttft_samples.len() as f64)
+    }
+
+    /// Median (p50) TTFT in ms over valid samples: the middle value for an
+    /// odd count, the mean of the two middle values for an even count;
+    /// `None` when there are no samples.
+    fn median_ttft_ms(&self) -> Option<f64> {
+        if self.ttft_samples.is_empty() {
+            return None;
+        }
+        let mut sorted = self.ttft_samples.clone();
+        sorted.sort_by(f64::total_cmp);
+        let mid = sorted.len() / 2;
+        if sorted.len() % 2 == 1 {
+            Some(sorted[mid])
+        } else {
+            Some((sorted[mid - 1] + sorted[mid]) / 2.0)
+        }
     }
 
     fn total_tokens(&self) -> u64 {
         self.uncached_input + self.cache_read + self.cache_write + self.output + self.reasoning
+    }
+
+    fn processed_tokens(&self) -> u64 {
+        self.uncached_input + self.cache_write + self.output + self.reasoning
     }
 
     fn total_prompt_tokens(&self) -> u64 {
@@ -318,14 +348,16 @@ pub(crate) fn aggregate_records(
             output: sums.output,
             reasoning: sums.reasoning,
             total_tokens: sums.total_tokens(),
+            processed_tokens: sums.processed_tokens(),
             total_prompt_tokens: sums.total_prompt_tokens(),
             cache_hit_rate: calculate_cache_hit_rate(sums.cache_read, sums.total_prompt_tokens()),
             request_count: sums.request_count,
             cost: sums.cost,
             avg_tps: sums.avg_tps(),
             avg_ttft_ms: sums.avg_ttft_ms(),
+            median_ttft_ms: sums.median_ttft_ms(),
             tps_sample_count: sums.tps_count,
-            ttft_sample_count: sums.ttft_count,
+            ttft_sample_count: sums.ttft_samples.len() as u64,
         })
         .collect();
 
@@ -350,6 +382,7 @@ pub(crate) fn aggregate_records(
                 output: sums.output,
                 reasoning: sums.reasoning,
                 total_tokens,
+                processed_tokens: sums.processed_tokens(),
                 total_prompt_tokens: sums.total_prompt_tokens(),
                 cache_hit_rate: calculate_cache_hit_rate(
                     sums.cache_read,
@@ -360,8 +393,9 @@ pub(crate) fn aggregate_records(
                 share_percent,
                 avg_tps: sums.avg_tps(),
                 avg_ttft_ms: sums.avg_ttft_ms(),
+                median_ttft_ms: sums.median_ttft_ms(),
                 tps_sample_count: sums.tps_count,
-                ttft_sample_count: sums.ttft_count,
+                ttft_sample_count: sums.ttft_samples.len() as u64,
             }
         })
         .collect();
@@ -374,6 +408,7 @@ pub(crate) fn aggregate_records(
 
     let summary = AnalyticsSummary {
         total_tokens: overall.total_tokens(),
+        processed_tokens: overall.processed_tokens(),
         uncached_input: overall.uncached_input,
         cache_read: overall.cache_read,
         cache_write: overall.cache_write,
@@ -389,8 +424,9 @@ pub(crate) fn aggregate_records(
         top_model: models.first().map(|m| m.model_key.clone()),
         avg_tps: overall.avg_tps(),
         avg_ttft_ms: overall.avg_ttft_ms(),
+        median_ttft_ms: overall.median_ttft_ms(),
         tps_sample_count: overall.tps_count,
-        ttft_sample_count: overall.ttft_count,
+        ttft_sample_count: overall.ttft_samples.len() as u64,
     };
 
     AnalyticsReport {
@@ -434,6 +470,8 @@ mod tests {
             cost,
             ttft_ms: None,
             tps: None,
+            tps_gen_tokens: None,
+            tps_duration_ms: None,
         }
     }
 
@@ -442,8 +480,15 @@ mod tests {
         provider: &str,
         model: &str,
         ttft_ms: Option<f64>,
-        tps: Option<f64>,
+        tps_gen_tokens: Option<u64>,
+        tps_duration_ms: Option<u64>,
     ) -> MessageRecord {
+        let tps = match (tps_gen_tokens, tps_duration_ms) {
+            (Some(tokens), Some(duration_ms)) if duration_ms > 0 => {
+                Some(tokens as f64 * 1000.0 / duration_ms as f64)
+            }
+            _ => None,
+        };
         MessageRecord {
             date: date.to_string(),
             provider_id: provider.to_string(),
@@ -456,6 +501,8 @@ mod tests {
             cost: 0.0,
             ttft_ms,
             tps,
+            tps_gen_tokens,
+            tps_duration_ms,
         }
     }
 
@@ -468,42 +515,46 @@ mod tests {
     }
 
     #[test]
-    fn normalize_inclusive_provider_subtracts_cache_read() {
-        // openai-style: input already includes cache.read.
-        let (uncached, total) = normalize_prompt_tokens("openai", 1000, 800, 50);
-        assert_eq!((uncached, total), (200, 1000));
-    }
-
-    #[test]
-    fn normalize_inclusive_provider_without_cache_read() {
-        let (uncached, total) = normalize_prompt_tokens("openai", 1000, 0, 0);
-        assert_eq!((uncached, total), (1000, 1000));
-    }
-
-    #[test]
-    fn normalize_inclusive_provider_inconsistent_counts_falls_back() {
-        // raw_input < cache_read cannot be "input includes cache.read";
-        // treat as uncached-only to avoid negative input.
-        let (uncached, total) = normalize_prompt_tokens("openai", 100, 300, 0);
-        assert_eq!((uncached, total), (100, 400));
-    }
-
-    #[test]
-    fn normalize_exclusive_providers_add_cache_read() {
-        for provider in ["anthropic", "bedrock", "ollama", "opencode"] {
+    fn normalize_never_subtracts_cache_read_for_any_provider() {
+        // OpenCode stores uncached input for every provider, so cache_read
+        // is always added on top and never subtracted from the raw input.
+        for provider in [
+            "openai",
+            "azure",
+            "openrouter",
+            "deepseek",
+            "xai",
+            "groq",
+            "google",
+            "gemini",
+            "vertex",
+            "anthropic",
+            "bedrock",
+            "ollama",
+            "opencode",
+            "llamacpp",
+            "OpenAI",
+        ] {
             let (uncached, total) = normalize_prompt_tokens(provider, 1000, 800, 50);
             assert_eq!(
                 (uncached, total),
                 (1000, 1800),
-                "provider {provider} should count cache_read on top of input"
+                "provider {provider} must not double-count cache_read"
             );
         }
     }
 
     #[test]
-    fn normalize_provider_matching_is_case_insensitive() {
-        let (uncached, total) = normalize_prompt_tokens("OpenAI", 1000, 800, 0);
-        assert_eq!((uncached, total), (200, 1000));
+    fn normalize_without_cache_read() {
+        let (uncached, total) = normalize_prompt_tokens("openai", 1000, 0, 0);
+        assert_eq!((uncached, total), (1000, 1000));
+    }
+
+    #[test]
+    fn normalize_input_smaller_than_cache_read_still_adds() {
+        // No provider-specific fallback: input is always uncached.
+        let (uncached, total) = normalize_prompt_tokens("openai", 100, 300, 0);
+        assert_eq!((uncached, total), (100, 400));
     }
 
     #[test]
@@ -531,9 +582,12 @@ mod tests {
         assert_eq!(report.models.len(), 0);
         assert_eq!(report.available_models.len(), 0);
         assert_eq!(report.summary.total_tokens, 0);
+        assert_eq!(report.summary.processed_tokens, 0);
         assert_eq!(report.summary.total_requests, 0);
         assert_eq!(report.summary.overall_cache_hit_rate, 0.0);
         assert_eq!(report.summary.top_model, None);
+        assert_eq!(report.summary.avg_tps, None);
+        assert_eq!(report.summary.median_ttft_ms, None);
     }
 
     #[test]
@@ -613,8 +667,8 @@ mod tests {
     }
 
     #[test]
-    fn aggregate_cache_hit_rate_and_provider_normalization() {
-        // openai reports input inclusive of cache.read: 1000 total, 800 read.
+    fn aggregate_cache_hit_rate_with_uncached_input() {
+        // input is uncached for every provider: 1000 uncached + 800 read.
         let records = vec![record_with(
             "openai",
             "gpt",
@@ -628,12 +682,38 @@ mod tests {
         )];
         let report = aggregate_records(&records, &AnalyticsFilter::default(), source(), vec![]);
         let summary = &report.summary;
-        assert_eq!(summary.uncached_input, 200);
+        assert_eq!(summary.uncached_input, 1000);
         assert_eq!(summary.cache_read, 800);
-        assert_eq!(summary.total_prompt_tokens, 1000);
-        assert_eq!(summary.total_tokens, 1100);
-        assert!((summary.overall_cache_hit_rate - 80.0).abs() < 1e-9);
+        assert_eq!(summary.total_prompt_tokens, 1800);
+        assert_eq!(summary.total_tokens, 1900);
+        assert!((summary.overall_cache_hit_rate - 800.0 / 18.0).abs() < 1e-9);
         assert!((summary.total_cost - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn processed_tokens_excludes_cache_read() {
+        let records = vec![record_with(
+            "anthropic",
+            "claude",
+            "2026-01-01",
+            100, // uncached input
+            800, // cache read
+            20,  // cache write
+            50,  // output
+            10,  // reasoning
+            0.0,
+        )];
+        let report = aggregate_records(&records, &AnalyticsFilter::default(), source(), vec![]);
+        // total = 100 + 800 + 20 + 50 + 10.
+        assert_eq!(report.summary.total_tokens, 980);
+        // processed = 100 + 20 + 50 + 10 (cache read excluded).
+        assert_eq!(report.summary.processed_tokens, 180);
+        let day = &report.daily[0];
+        assert_eq!(day.total_tokens, 980);
+        assert_eq!(day.processed_tokens, 180);
+        let model = &report.models[0];
+        assert_eq!(model.total_tokens, 980);
+        assert_eq!(model.processed_tokens, 180);
     }
 
     #[test]
@@ -652,15 +732,23 @@ mod tests {
     fn aggregate_perf_means_and_sample_counts() {
         // Two records on the same day with TPS/TTFT samples, one without.
         let records = vec![
-            record_perf("2026-01-01", "anthropic", "claude", Some(100.0), Some(50.0)),
+            record_perf(
+                "2026-01-01",
+                "anthropic",
+                "claude",
+                Some(100.0),
+                Some(50),
+                Some(1000),
+            ),
             record_perf(
                 "2026-01-01",
                 "anthropic",
                 "claude",
                 Some(300.0),
-                Some(150.0),
+                Some(150),
+                Some(1000),
             ),
-            record_perf("2026-01-01", "anthropic", "claude", None, None),
+            record_perf("2026-01-01", "anthropic", "claude", None, None, None),
         ];
         let report = aggregate_records(&records, &AnalyticsFilter::default(), source(), vec![]);
 
@@ -669,18 +757,97 @@ mod tests {
         assert_eq!(day.ttft_sample_count, 2);
         assert!((day.avg_tps.unwrap() - 100.0).abs() < 1e-9);
         assert!((day.avg_ttft_ms.unwrap() - 200.0).abs() < 1e-9);
+        assert!((day.median_ttft_ms.unwrap() - 200.0).abs() < 1e-9);
 
         let model = &report.models[0];
         assert_eq!(model.tps_sample_count, 2);
         assert_eq!(model.ttft_sample_count, 2);
         assert!((model.avg_tps.unwrap() - 100.0).abs() < 1e-9);
         assert!((model.avg_ttft_ms.unwrap() - 200.0).abs() < 1e-9);
+        assert!((model.median_ttft_ms.unwrap() - 200.0).abs() < 1e-9);
 
         let summary = &report.summary;
         assert_eq!(summary.tps_sample_count, 2);
         assert_eq!(summary.ttft_sample_count, 2);
         assert!((summary.avg_tps.unwrap() - 100.0).abs() < 1e-9);
         assert!((summary.avg_ttft_ms.unwrap() - 200.0).abs() < 1e-9);
+        assert!((summary.median_ttft_ms.unwrap() - 200.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn avg_tps_is_token_weighted_not_a_mean_of_rates() {
+        // 100 tokens in 1000 ms (100 tps) + 900 tokens in 90000 ms (10 tps):
+        // the weighted mean is 1000 * 1000 / 91000 ≈ 10.989, not 55.
+        let records = vec![
+            record_perf(
+                "2026-01-01",
+                "llamacpp",
+                "local",
+                None,
+                Some(100),
+                Some(1000),
+            ),
+            record_perf(
+                "2026-01-01",
+                "llamacpp",
+                "local",
+                None,
+                Some(900),
+                Some(90_000),
+            ),
+        ];
+        let report = aggregate_records(&records, &AnalyticsFilter::default(), source(), vec![]);
+        let expected = 1_000_000.0 / 91_000.0;
+        let summary = &report.summary;
+        assert!((summary.avg_tps.unwrap() - expected).abs() < 1e-9);
+        assert!(
+            (summary.avg_tps.unwrap() - 55.0).abs() > 1.0,
+            "must not be the plain mean of the two rates"
+        );
+        assert!((report.daily[0].avg_tps.unwrap() - expected).abs() < 1e-9);
+        assert!((report.models[0].avg_tps.unwrap() - expected).abs() < 1e-9);
+    }
+
+    #[test]
+    fn median_ttft_is_p50_for_odd_and_even_samples() {
+        // Odd count: [500, 600, 350000] -> median 600 while the mean is
+        // dragged up to ~117033 by the outlier.
+        let odd = vec![
+            record_perf("2026-01-01", "anthropic", "claude", Some(500.0), None, None),
+            record_perf("2026-01-01", "anthropic", "claude", Some(600.0), None, None),
+            record_perf(
+                "2026-01-01",
+                "anthropic",
+                "claude",
+                Some(350_000.0),
+                None,
+                None,
+            ),
+        ];
+        let report = aggregate_records(&odd, &AnalyticsFilter::default(), source(), vec![]);
+        let day = &report.daily[0];
+        assert!((day.median_ttft_ms.unwrap() - 600.0).abs() < 1e-9);
+        assert!((day.avg_ttft_ms.unwrap() - 351_100.0 / 3.0).abs() < 1e-9);
+        assert!((report.summary.median_ttft_ms.unwrap() - 600.0).abs() < 1e-9);
+
+        // Even count: [200, 400, 600, 10000] -> median (400 + 600) / 2 = 500.
+        let even = vec![
+            record_perf("2026-01-02", "anthropic", "claude", Some(200.0), None, None),
+            record_perf("2026-01-02", "anthropic", "claude", Some(400.0), None, None),
+            record_perf("2026-01-02", "anthropic", "claude", Some(600.0), None, None),
+            record_perf(
+                "2026-01-02",
+                "anthropic",
+                "claude",
+                Some(10_000.0),
+                None,
+                None,
+            ),
+        ];
+        let report = aggregate_records(&even, &AnalyticsFilter::default(), source(), vec![]);
+        let day = &report.daily[0];
+        assert!((day.median_ttft_ms.unwrap() - 500.0).abs() < 1e-9);
+        assert!((day.avg_ttft_ms.unwrap() - 2800.0).abs() < 1e-9);
     }
 
     #[test]
@@ -693,24 +860,41 @@ mod tests {
         assert_eq!(day.ttft_sample_count, 0);
         assert_eq!(day.avg_tps, None);
         assert_eq!(day.avg_ttft_ms, None);
+        assert_eq!(day.median_ttft_ms, None);
 
         let model = &report.models[0];
         assert_eq!(model.tps_sample_count, 0);
         assert_eq!(model.ttft_sample_count, 0);
         assert_eq!(model.avg_tps, None);
         assert_eq!(model.avg_ttft_ms, None);
+        assert_eq!(model.median_ttft_ms, None);
 
         assert_eq!(report.summary.tps_sample_count, 0);
         assert_eq!(report.summary.ttft_sample_count, 0);
         assert_eq!(report.summary.avg_tps, None);
         assert_eq!(report.summary.avg_ttft_ms, None);
+        assert_eq!(report.summary.median_ttft_ms, None);
     }
 
     #[test]
     fn aggregate_perf_means_ignore_filtered_out_records() {
         let records = vec![
-            record_perf("2026-01-01", "anthropic", "claude", Some(100.0), Some(10.0)),
-            record_perf("2026-01-02", "openai", "gpt", Some(900.0), Some(999.0)),
+            record_perf(
+                "2026-01-01",
+                "anthropic",
+                "claude",
+                Some(100.0),
+                Some(10),
+                Some(1000),
+            ),
+            record_perf(
+                "2026-01-02",
+                "openai",
+                "gpt",
+                Some(900.0),
+                Some(999),
+                Some(1000),
+            ),
         ];
         let filter = AnalyticsFilter {
             end_date: Some("2026-01-01".to_string()),

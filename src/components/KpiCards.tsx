@@ -40,23 +40,29 @@ function KpiCard({ icon, label, value, title, sub }: KpiCardProps) {
 
 export default function KpiCards({ summary }: { summary: AnalyticsSummary }) {
   const { t } = useTranslation();
-  const inputTokens =
-    summary.uncachedInput + summary.cacheRead + summary.cacheWrite;
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       <KpiCard
         icon="token"
-        label={t("kpi.totalTokens")}
-        value={formatCompactNumber(summary.totalTokens)}
-        title={t("kpi.totalTokensTitle", {
-          count: formatExactNumber(summary.totalTokens),
+        label={t("kpi.processedTokens")}
+        value={formatCompactNumber(summary.processedTokens)}
+        title={t("kpi.processedTokensTitle", {
+          processed: formatExactNumber(summary.processedTokens),
+          total: formatExactNumber(summary.totalTokens),
         })}
-        sub={t("kpi.totalTokensSub", {
-          input: formatCompactNumber(inputTokens),
-          output: formatCompactNumber(summary.output),
-          reasoning: formatCompactNumber(summary.reasoning),
-        })}
+        sub={
+          summary.reasoning > 0
+            ? t("kpi.processedTokensSubReasoning", {
+                input: formatCompactNumber(summary.uncachedInput),
+                output: formatCompactNumber(summary.output),
+                reasoning: formatCompactNumber(summary.reasoning),
+              })
+            : t("kpi.processedTokensSub", {
+                input: formatCompactNumber(summary.uncachedInput),
+                output: formatCompactNumber(summary.output),
+              })
+        }
       />
       <KpiCard
         icon="bolt"
@@ -75,7 +81,8 @@ export default function KpiCards({ summary }: { summary: AnalyticsSummary }) {
         title={t("kpi.cachedSavedTitle", {
           count: formatExactNumber(summary.cacheRead),
         })}
-        sub={t("kpi.cachedSavedRequests", {
+        sub={t("kpi.cachedSavedSub", {
+          total: formatCompactNumber(summary.totalTokens),
           count: formatExactNumber(summary.totalRequests),
         })}
       />
@@ -88,8 +95,9 @@ export default function KpiCards({ summary }: { summary: AnalyticsSummary }) {
       />
       <KpiCard
         icon="speed"
-        label={t("kpi.avgTps")}
+        label={t("kpi.weightedTps")}
         value={formatTps(summary.avgTps)}
+        title={t("kpi.weightedTpsTitle")}
         sub={
           summary.tpsSampleCount > 0
             ? t("kpi.samples", {
@@ -100,11 +108,12 @@ export default function KpiCards({ summary }: { summary: AnalyticsSummary }) {
       />
       <KpiCard
         icon="timer"
-        label={t("kpi.avgTtft")}
-        value={formatTtft(summary.avgTtftMs)}
+        label={t("kpi.ttftP50")}
+        value={formatTtft(summary.medianTtftMs)}
         sub={
           summary.ttftSampleCount > 0
-            ? t("kpi.samples", {
+            ? t("kpi.ttftP50Sub", {
+                avg: formatTtft(summary.avgTtftMs),
                 count: formatExactNumber(summary.ttftSampleCount),
               })
             : t("kpi.noData")

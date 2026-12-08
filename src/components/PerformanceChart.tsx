@@ -38,6 +38,18 @@ function PerfTooltip(props: Partial<TooltipContentProps<number, string>>) {
           </div>
         );
       })}
+      {row && row.avgTtftMs !== null && (
+        <div className="flex items-center gap-2">
+          <span
+            className="inline-block h-2 w-2 rounded-sm"
+            style={{ background: "transparent" }}
+          />
+          <span className="text-slate-400">{t("perfChart.avgTtft")}:</span>
+          <span className="tabular-nums text-slate-200">
+            {formatTtft(row.avgTtftMs)}
+          </span>
+        </div>
+      )}
       {row && (
         <div className="mt-1 border-t border-slate-700 pt-1 text-slate-400">
           {t("perfChart.samples", {
@@ -99,7 +111,7 @@ export default function PerformanceChart({ daily }: { daily: DailyStats[] }) {
                 yAxisId="tps"
                 type="monotone"
                 dataKey="avgTps"
-                name={t("perfChart.avgTps")}
+                name={t("perfChart.weightedTps")}
                 stroke="#38bdf8"
                 strokeWidth={2}
                 dot={false}
@@ -108,8 +120,8 @@ export default function PerformanceChart({ daily }: { daily: DailyStats[] }) {
               <Line
                 yAxisId="ttft"
                 type="monotone"
-                dataKey="avgTtftMs"
-                name={t("perfChart.avgTtft")}
+                dataKey="medianTtftMs"
+                name={t("perfChart.medianTtft")}
                 stroke="#f59e0b"
                 strokeWidth={2}
                 dot={false}

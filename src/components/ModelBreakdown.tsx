@@ -114,11 +114,12 @@ export default function ModelBreakdown({ models }: { models: ModelStats[] }) {
             <tr className="border-b border-slate-700 text-left text-xs uppercase tracking-wide text-slate-500">
               <th className="py-2 pr-3 font-medium">{t("modelBreakdown.model")}</th>
               <th className="py-2 pr-3 font-medium">{t("modelBreakdown.share")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.totalTokens")}</th>
+              <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.processed")}</th>
+              <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.totalWithCache")}</th>
               <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.requests")}</th>
               <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.avgCacheHit")}</th>
               <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.avgTps")}</th>
-              <th className="py-2 text-right font-medium">{t("modelBreakdown.avgTtft")}</th>
+              <th className="py-2 text-right font-medium">{t("modelBreakdown.ttftP50")}</th>
             </tr>
           </thead>
           <tbody>
@@ -148,6 +149,12 @@ export default function ModelBreakdown({ models }: { models: ModelStats[] }) {
                 </td>
                 <td
                   className="py-2 pr-3 text-right tabular-nums text-slate-300"
+                  title={formatExactNumber(model.processedTokens)}
+                >
+                  {formatCompactNumber(model.processedTokens)}
+                </td>
+                <td
+                  className="py-2 pr-3 text-right tabular-nums text-slate-300"
                   title={formatExactNumber(model.totalTokens)}
                 >
                   {formatCompactNumber(model.totalTokens)}
@@ -161,8 +168,13 @@ export default function ModelBreakdown({ models }: { models: ModelStats[] }) {
                 <td className="py-2 pr-3 text-right tabular-nums text-slate-300">
                   {formatTps(model.avgTps)}
                 </td>
-                <td className="py-2 text-right tabular-nums text-slate-300">
-                  {formatTtft(model.avgTtftMs)}
+                <td
+                  className="py-2 text-right tabular-nums text-slate-300"
+                  title={t("modelBreakdown.ttftAvgTitle", {
+                    value: formatTtft(model.avgTtftMs),
+                  })}
+                >
+                  {formatTtft(model.medianTtftMs)}
                 </td>
               </tr>
             ))}

@@ -33,19 +33,22 @@
     "warningsCount": "Warnings: {{count}}"
   },
   "kpi": {
-    "totalTokens": "Total Tokens",
-    "totalTokensTitle": "{{count}} tokens",
-    "totalTokensSub": "In {{input}} · Out {{output}} · Reasoning {{reasoning}}",
+    "processedTokens": "Processed Tokens",
+    "processedTokensTitle": "{{processed}} processed tokens · {{total}} total context tokens (incl. cache reads)",
+    "processedTokensSub": "Uncached {{input}} · Output {{output}}",
+    "processedTokensSubReasoning": "Uncached {{input}} · Output {{output}} · Reasoning {{reasoning}}",
     "cacheHitRate": "KV Cache Hit Rate",
     "cacheHitRateTitle": "Overall KV Cache Hit Rate",
     "cacheHitRateSub": "{{cacheRead}} / {{totalPrompt}} prompt tokens",
     "cachedSaved": "Cached Tokens Saved",
     "cachedSavedTitle": "{{count}} cache-read tokens",
-    "cachedSavedRequests": "{{count}} requests",
+    "cachedSavedSub": "Total context {{total}} · {{count}} requests",
     "topModel": "Top Used Model",
     "topModelSub": "by total tokens",
-    "avgTps": "Avg TPS",
-    "avgTtft": "Avg TTFT",
+    "weightedTps": "Weighted TPS",
+    "weightedTpsTitle": "Token-weighted average: total generated tokens ÷ total streaming time",
+    "ttftP50": "TTFT (p50)",
+    "ttftP50Sub": "avg {{avg}} · {{count}} samples",
     "samples": "{{count}} samples",
     "noData": "No data"
   },
@@ -69,8 +72,9 @@
     "title": "Daily TPS & TTFT Trend",
     "note": "OpenCode does not record prefill duration separately; TTFT serves as an upper-bound reference (includes queue wait, prefill, and serialization). Dates without timing samples are left blank.",
     "empty": "No TPS or TTFT samples in the selected range.",
-    "avgTps": "Avg TPS (tok/s)",
-    "avgTtft": "Avg TTFT (ms)",
+    "weightedTps": "TPS (weighted avg)",
+    "medianTtft": "TTFT (p50)",
+    "avgTtft": "TTFT (avg)",
     "samples": "Samples: TPS {{tps}} · TTFT {{ttft}}"
   },
   "modelBreakdown": {
@@ -82,11 +86,13 @@
     "tokens": "{{count}} tokens",
     "model": "Model",
     "share": "Share",
-    "totalTokens": "Total Tokens",
+    "processed": "Processed",
+    "totalWithCache": "Total (w/ Cache)",
     "requests": "Requests",
     "avgCacheHit": "Avg Cache Hit",
     "avgTps": "Avg TPS",
-    "avgTtft": "Avg TTFT"
+    "ttftP50": "TTFT (p50)",
+    "ttftAvgTitle": "Avg TTFT: {{value}}"
   },
   "settings": {
     "title": "Settings",

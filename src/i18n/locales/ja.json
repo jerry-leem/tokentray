@@ -33,19 +33,22 @@
     "warningsCount": "警告 {{count}}件"
   },
   "kpi": {
-    "totalTokens": "合計トークン",
-    "totalTokensTitle": "{{count}} トークン",
-    "totalTokensSub": "入力 {{input}} · 出力 {{output}} · 推論 {{reasoning}}",
+    "processedTokens": "処理済みトークン",
+    "processedTokensTitle": "処理済みトークン {{processed}}個 · 総コンテキストトークン {{total}}個(キャッシュ読み取り込み)",
+    "processedTokensSub": "非キャッシュ入力 {{input}} · 出力 {{output}}",
+    "processedTokensSubReasoning": "非キャッシュ入力 {{input}} · 出力 {{output}} · 推論 {{reasoning}}",
     "cacheHitRate": "KV キャッシュヒット率",
     "cacheHitRateTitle": "全体の KV キャッシュヒット率",
     "cacheHitRateSub": "プロンプトトークン {{cacheRead}} / {{totalPrompt}}",
     "cachedSaved": "節約されたキャッシュトークン",
     "cachedSavedTitle": "キャッシュ読み取りトークン {{count}}個",
-    "cachedSavedRequests": "リクエスト {{count}}回",
+    "cachedSavedSub": "総コンテキスト {{total}} · リクエスト {{count}}回",
     "topModel": "最多使用モデル",
     "topModelSub": "合計トークン順",
-    "avgTps": "平均 TPS",
-    "avgTtft": "平均 TTFT",
+    "weightedTps": "加重平均 TPS",
+    "weightedTpsTitle": "トークン加重平均: 総生成トークン数 / 総ストリーミング時間",
+    "ttftP50": "TTFT (p50)",
+    "ttftP50Sub": "平均 {{avg}} · サンプル {{count}}件",
     "samples": "サンプル {{count}}件",
     "noData": "データなし"
   },
@@ -69,8 +72,9 @@
     "title": "日別 TPS と TTFT の推移",
     "note": "OpenCode は prefill 時間を別に記録しません。TTFT は上限の参考値として使われます(キュー待ち、prefill、シリアライズ込み)。タイミングサンプルのない日付は空欄になります。",
     "empty": "選択した範囲に TPS または TTFT のサンプルがありません。",
-    "avgTps": "平均 TPS (tok/s)",
-    "avgTtft": "平均 TTFT (ms)",
+    "weightedTps": "TPS (加重平均)",
+    "medianTtft": "TTFT (p50)",
+    "avgTtft": "TTFT (平均)",
     "samples": "サンプル: TPS {{tps}} · TTFT {{ttft}}"
   },
   "modelBreakdown": {
@@ -82,11 +86,13 @@
     "tokens": "{{count}} トークン",
     "model": "モデル",
     "share": "比率",
-    "totalTokens": "合計トークン",
+    "processed": "処理済み",
+    "totalWithCache": "合計 (キャッシュ含)",
     "requests": "リクエスト数",
     "avgCacheHit": "平均キャッシュヒット",
     "avgTps": "平均 TPS",
-    "avgTtft": "平均 TTFT"
+    "ttftP50": "TTFT (p50)",
+    "ttftAvgTitle": "平均 TTFT: {{value}}"
   },
   "settings": {
     "title": "設定",

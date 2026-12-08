@@ -17,12 +17,14 @@ export interface DailyStats {
   output: number;
   reasoning: number;
   totalTokens: number;
+  processedTokens: number;
   totalPromptTokens: number;
   cacheHitRate: number;
   requestCount: number;
   cost: number;
   avgTps: number | null;
   avgTtftMs: number | null;
+  medianTtftMs: number | null;
   tpsSampleCount: number;
   ttftSampleCount: number;
 }
@@ -37,6 +39,7 @@ export interface ModelStats {
   output: number;
   reasoning: number;
   totalTokens: number;
+  processedTokens: number;
   totalPromptTokens: number;
   cacheHitRate: number;
   requestCount: number;
@@ -44,12 +47,14 @@ export interface ModelStats {
   sharePercent: number;
   avgTps: number | null;
   avgTtftMs: number | null;
+  medianTtftMs: number | null;
   tpsSampleCount: number;
   ttftSampleCount: number;
 }
 
 export interface AnalyticsSummary {
   totalTokens: number;
+  processedTokens: number;
   uncachedInput: number;
   cacheRead: number;
   cacheWrite: number;
@@ -62,6 +67,7 @@ export interface AnalyticsSummary {
   topModel: string | null;
   avgTps: number | null;
   avgTtftMs: number | null;
+  medianTtftMs: number | null;
   tpsSampleCount: number;
   ttftSampleCount: number;
 }

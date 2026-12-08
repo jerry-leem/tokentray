@@ -33,19 +33,22 @@
     "warningsCount": "{{count}} cảnh báo"
   },
   "kpi": {
-    "totalTokens": "Tổng số Token",
-    "totalTokensTitle": "{{count}} token",
-    "totalTokensSub": "Vào {{input}} · Ra {{output}} · Suy luận {{reasoning}}",
+    "processedTokens": "Token Xử Lý Thực Tế",
+    "processedTokensTitle": "{{processed}} token xử lý thực tế · {{total}} token ngữ cảnh tổng (gồm đọc bộ nhớ đệm)",
+    "processedTokensSub": "Đầu vào không đệm {{input}} · Đầu ra {{output}}",
+    "processedTokensSubReasoning": "Đầu vào không đệm {{input}} · Đầu ra {{output}} · Suy luận {{reasoning}}",
     "cacheHitRate": "Tỷ lệ hit bộ nhớ đệm KV",
     "cacheHitRateTitle": "Tỷ lệ hit bộ nhớ đệm KV tổng thể",
     "cacheHitRateSub": "Token prompt {{cacheRead}} / {{totalPrompt}}",
     "cachedSaved": "Token bộ nhớ đệm tiết kiệm được",
     "cachedSavedTitle": "{{count}} token đọc từ bộ nhớ đệm",
-    "cachedSavedRequests": "{{count}} yêu cầu",
+    "cachedSavedSub": "Ngữ cảnh tổng {{total}} · {{count}} yêu cầu",
     "topModel": "Mô hình dùng nhiều nhất",
     "topModelSub": "theo tổng số token",
-    "avgTps": "TPS trung bình",
-    "avgTtft": "TTFT trung bình",
+    "weightedTps": "TPS trung bình có trọng số",
+    "weightedTpsTitle": "Trung bình theo trọng số token: tổng token sinh ra / tổng thời gian stream",
+    "ttftP50": "TTFT (p50)",
+    "ttftP50Sub": "tb {{avg}} · {{count}} mẫu",
     "samples": "{{count}} mẫu",
     "noData": "Không có dữ liệu"
   },
@@ -69,8 +72,9 @@
     "title": "Xu hướng TPS và TTFT hằng ngày",
     "note": "OpenCode không ghi lại thời gian prefill riêng; TTFT được dùng làm giá trị tham chiếu trên (bao gồm thời gian chờ hàng đợi, prefill và tuần tự hóa). Các ngày không có mẫu đo thời gian sẽ để trống.",
     "empty": "Không có mẫu TPS hoặc TTFT trong phạm vi đã chọn.",
-    "avgTps": "TPS trung bình (tok/s)",
-    "avgTtft": "TTFT trung bình (ms)",
+    "weightedTps": "TPS (trung bình có trọng số)",
+    "medianTtft": "TTFT (p50)",
+    "avgTtft": "TTFT (trung bình)",
     "samples": "Mẫu: TPS {{tps}} · TTFT {{ttft}}"
   },
   "modelBreakdown": {
@@ -82,11 +86,13 @@
     "tokens": "{{count}} token",
     "model": "Mô hình",
     "share": "Tỷ trọng",
-    "totalTokens": "Tổng số Token",
+    "processed": "Xử lý thực tế",
+    "totalWithCache": "Tổng (gồm cache)",
     "requests": "Số yêu cầu",
     "avgCacheHit": "Hit bộ nhớ đệm TB",
     "avgTps": "TPS trung bình",
-    "avgTtft": "TTFT trung bình"
+    "ttftP50": "TTFT (p50)",
+    "ttftAvgTitle": "TTFT trung bình: {{value}}"
   },
   "settings": {
     "title": "Cài đặt",

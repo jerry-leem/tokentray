@@ -33,19 +33,22 @@
     "warningsCount": "{{count}} 个警告"
   },
   "kpi": {
-    "totalTokens": "总 Token 数",
-    "totalTokensTitle": "{{count}} 个 token",
-    "totalTokensSub": "输入 {{input}} · 输出 {{output}} · 推理 {{reasoning}}",
+    "processedTokens": "实际处理 Token",
+    "processedTokensTitle": "实际处理 {{processed}} 个 token · 总上下文 {{total}} 个 token（含缓存读取）",
+    "processedTokensSub": "非缓存输入 {{input}} · 输出 {{output}}",
+    "processedTokensSubReasoning": "非缓存输入 {{input}} · 输出 {{output}} · 推理 {{reasoning}}",
     "cacheHitRate": "KV 缓存命中率",
     "cacheHitRateTitle": "整体 KV 缓存命中率",
     "cacheHitRateSub": "提示 token {{cacheRead}} / {{totalPrompt}}",
     "cachedSaved": "节省的缓存 Token",
     "cachedSavedTitle": "{{count}} 个缓存读取 token",
-    "cachedSavedRequests": "{{count}} 次请求",
+    "cachedSavedSub": "总上下文 {{total}} · {{count}} 次请求",
     "topModel": "使用最多的模型",
     "topModelSub": "按总 Token 数",
-    "avgTps": "平均 TPS",
-    "avgTtft": "平均 TTFT",
+    "weightedTps": "加权平均 TPS",
+    "weightedTpsTitle": "Token 加权平均：总生成 token 数 ÷ 总流式传输时间",
+    "ttftP50": "TTFT (p50)",
+    "ttftP50Sub": "平均 {{avg}} · {{count}} 个样本",
     "samples": "{{count}} 个样本",
     "noData": "暂无数据"
   },
@@ -69,8 +72,9 @@
     "title": "每日 TPS 与 TTFT 趋势",
     "note": "OpenCode 不单独记录 prefill 耗时；TTFT 作为上限参考值（包含排队等待、prefill 和序列化）。没有计时样本的日期留空。",
     "empty": "所选范围内没有 TPS 或 TTFT 样本。",
-    "avgTps": "平均 TPS (tok/s)",
-    "avgTtft": "平均 TTFT (ms)",
+    "weightedTps": "TPS（加权平均）",
+    "medianTtft": "TTFT (p50)",
+    "avgTtft": "TTFT（平均）",
     "samples": "样本：TPS {{tps}} · TTFT {{ttft}}"
   },
   "modelBreakdown": {
@@ -82,11 +86,13 @@
     "tokens": "{{count}} 个 token",
     "model": "模型",
     "share": "占比",
-    "totalTokens": "总 Token 数",
+    "processed": "实际处理",
+    "totalWithCache": "总计（含缓存）",
     "requests": "请求数",
     "avgCacheHit": "平均缓存命中",
     "avgTps": "平均 TPS",
-    "avgTtft": "平均 TTFT"
+    "ttftP50": "TTFT (p50)",
+    "ttftAvgTitle": "平均 TTFT：{{value}}"
   },
   "settings": {
     "title": "设置",
