@@ -90,6 +90,7 @@ export interface AnalyticsFilter {
 export interface AppSettings {
   customPath: string | null;
   language: string | null;
+  proxyUrl: string | null;
 }
 
 export type DateRangePreset = "7d" | "30d" | "90d" | "all" | "custom";

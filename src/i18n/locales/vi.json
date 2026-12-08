@@ -111,7 +111,10 @@
     "saving": "Đang lưu…",
     "updates": "Cập nhật",
     "currentVersion": "Phiên bản hiện tại",
-    "checkUpdates": "Kiểm tra bản cập nhật"
+    "checkUpdates": "Kiểm tra bản cập nhật",
+    "proxyUrl": "Proxy cập nhật (tùy chọn)",
+    "proxyPlaceholder": "http://proxy.company.com:8080 hoặc socks5h://127.0.0.1:1080",
+    "proxyHint": "Để trống để tự động phát hiện proxy hệ thống (Windows PAC/WPAD, cài đặt proxy OS hoặc biến môi trường HTTPS_PROXY)."
   },
   "updater": {
     "unavailable": "Trình cập nhật chỉ khả dụng trong ứng dụng desktop.",

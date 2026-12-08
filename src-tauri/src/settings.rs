@@ -9,8 +9,12 @@ use tauri::{AppHandle, Manager};
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSettings {
+    #[serde(default)]
     pub custom_path: Option<String>,
+    #[serde(default)]
     pub language: Option<String>,
+    #[serde(default)]
+    pub proxy_url: Option<String>,
 }
 
 /// Trim string options and treat empty/whitespace-only values as `None`.
@@ -21,12 +25,13 @@ fn normalize_option(value: Option<String>) -> Option<String> {
 }
 
 impl AppSettings {
-    /// Returns a copy with `custom_path` and `language` trimmed;
+    /// Returns a copy with `custom_path`, `language`, and `proxy_url` trimmed;
     /// blank values become `None`.
     pub fn normalized(self) -> Self {
         Self {
             custom_path: normalize_option(self.custom_path),
             language: normalize_option(self.language),
+            proxy_url: normalize_option(self.proxy_url),
         }
     }
 }
@@ -96,6 +101,7 @@ mod tests {
         let original = AppSettings {
             custom_path: Some("/Users/dev/.opencode".to_string()),
             language: Some("ko".to_string()),
+            proxy_url: Some("http://proxy.corp.local:8080".to_string()),
         };
         let saved = save_settings_to_path(&path, &original).unwrap();
         assert_eq!(saved, original);
@@ -115,6 +121,7 @@ mod tests {
         let settings = AppSettings {
             custom_path: Some("/data".to_string()),
             language: None,
+            proxy_url: None,
         };
         let saved = save_settings_to_path(&path, &settings).unwrap();
         assert_eq!(saved, settings);
@@ -125,13 +132,18 @@ mod tests {
     fn blank_values_are_normalized_to_none() {
         let dir = tempdir().unwrap();
         let path = dir.path().join("settings.json");
-        fs::write(&path, r#"{"customPath": "   ", "language": "\t\n"}"#).unwrap();
+        fs::write(
+            &path,
+            r#"{"customPath": "   ", "language": "\t\n", "proxyUrl": "  "}"#,
+        )
+        .unwrap();
         let loaded = load_settings_from_path(&path).unwrap();
         assert_eq!(loaded, AppSettings::default());
 
         let normalized = AppSettings {
             custom_path: Some("".to_string()),
             language: Some("  ".to_string()),
+            proxy_url: Some("\n".to_string()),
         }
         .normalized();
         assert_eq!(normalized, AppSettings::default());
@@ -143,12 +155,13 @@ mod tests {
         let path = dir.path().join("settings.json");
         fs::write(
             &path,
-            r#"{"customPath": "  /data/oc  ", "language": " ko "}"#,
+            r#"{"customPath": "  /data/oc  ", "language": " ko ", "proxyUrl": "  http://10.0.0.1:8080  "}"#,
         )
         .unwrap();
         let loaded = load_settings_from_path(&path).unwrap();
         assert_eq!(loaded.custom_path.as_deref(), Some("/data/oc"));
         assert_eq!(loaded.language.as_deref(), Some("ko"));
+        assert_eq!(loaded.proxy_url.as_deref(), Some("http://10.0.0.1:8080"));
     }
 
     #[test]
@@ -164,15 +177,20 @@ mod tests {
         let settings = AppSettings {
             custom_path: Some("/data".to_string()),
             language: Some("en".to_string()),
+            proxy_url: Some("http://proxy:8080".to_string()),
         };
         let json = serde_json::to_string(&settings).unwrap();
         assert!(json.contains("\"customPath\""));
         assert!(json.contains("\"language\""));
+        assert!(json.contains("\"proxyUrl\""));
         assert!(!json.contains("custom_path"));
+        assert!(!json.contains("proxy_url"));
 
+        // Older settings files without `proxyUrl` still deserialize cleanly.
         let parsed: AppSettings =
             serde_json::from_str(r#"{"customPath":"/x","language":"ko"}"#).unwrap();
         assert_eq!(parsed.custom_path.as_deref(), Some("/x"));
         assert_eq!(parsed.language.as_deref(), Some("ko"));
+        assert_eq!(parsed.proxy_url, None);
     }
 }

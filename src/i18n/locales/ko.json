@@ -111,7 +111,10 @@
     "saving": "저장 중…",
     "updates": "업데이트",
     "currentVersion": "현재 버전",
-    "checkUpdates": "업데이트 확인"
+    "checkUpdates": "업데이트 확인",
+    "proxyUrl": "업데이트 프록시 (선택)",
+    "proxyPlaceholder": "http://proxy.company.com:8080 또는 socks5h://127.0.0.1:1080",
+    "proxyHint": "비워 두면 시스템 프록시(Windows PAC/WPAD, OS 프록시 설정, HTTPS_PROXY 환경 변수)를 자동으로 감지합니다."
   },
   "updater": {
     "unavailable": "업데이터는 데스크톱 앱에서만 사용할 수 있습니다.",

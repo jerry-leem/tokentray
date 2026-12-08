@@ -2,6 +2,7 @@ mod tray;
 
 pub mod models;
 pub mod parser;
+pub mod proxy;
 pub mod settings;
 
 use tauri::WindowEvent;
@@ -40,6 +41,24 @@ fn set_tray_language(app: tauri::AppHandle, language: String) -> Result<String, 
     tray::update_tray_language(&app, &language)
 }
 
+#[tauri::command]
+async fn resolve_update_proxy(
+    app: tauri::AppHandle,
+    proxy_override: Option<String>,
+) -> Result<Option<String>, String> {
+    let manual_proxy = match proxy_override {
+        Some(val) if !val.trim().is_empty() => Some(val),
+        _ => settings::load_settings(&app)
+            .ok()
+            .and_then(|saved| saved.proxy_url),
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        proxy::resolve_update_proxy(manual_proxy.as_deref(), proxy::UPDATE_CHECK_URL)
+    })
+    .await
+    .map_err(|e| format!("Failed to resolve update proxy: {e}"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -65,7 +84,8 @@ pub fn run() {
             get_analytics,
             get_settings,
             save_settings,
-            set_tray_language
+            set_tray_language,
+            resolve_update_proxy
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

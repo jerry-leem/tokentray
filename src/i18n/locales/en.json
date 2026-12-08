@@ -111,7 +111,10 @@
     "saving": "Saving…",
     "updates": "Updates",
     "currentVersion": "Current version",
-    "checkUpdates": "Check for Updates"
+    "checkUpdates": "Check for Updates",
+    "proxyUrl": "Update proxy (optional)",
+    "proxyPlaceholder": "http://proxy.company.com:8080 or socks5h://127.0.0.1:1080",
+    "proxyHint": "Leave empty to auto-detect system proxy (Windows PAC/WPAD, OS proxy settings, or HTTPS_PROXY)."
   },
   "updater": {
     "unavailable": "The updater is only available in the desktop app.",

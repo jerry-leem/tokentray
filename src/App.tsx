@@ -180,7 +180,7 @@ export default function App() {
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
   const checkForUpdates = useCallback(
-    async (manual: boolean) => {
+    async (manual: boolean, proxyOverride?: string | null) => {
       if (!("__TAURI_INTERNALS__" in window)) {
         if (!manual) return;
         setUpdateStatus("error");
@@ -192,7 +192,13 @@ export default function App() {
       setUpdateError(null);
       if (manual) setBannerDismissed(false);
       try {
-        const update = await check();
+        const resolvedProxy = await invoke<string | null>(
+          "resolve_update_proxy",
+          proxyOverride ? { proxyOverride } : undefined,
+        ).catch(() => null);
+        const update = await check(
+          resolvedProxy ? { proxy: resolvedProxy } : undefined,
+        );
         if (update) {
           setAvailableUpdate(update);
           setUpdateStatus("available");
@@ -349,7 +355,9 @@ export default function App() {
         const next = normalizeLanguage(event.payload);
         void i18n.changeLanguage(next);
         setSettings((prev) =>
-          prev ? { ...prev, language: next } : { customPath: null, language: next },
+          prev
+            ? { ...prev, language: next }
+            : { customPath: null, language: next, proxyUrl: null },
         );
       }),
     ])
@@ -381,6 +389,7 @@ export default function App() {
         settings: {
           customPath: settings?.customPath ?? null,
           language: normalized,
+          proxyUrl: settings?.proxyUrl ?? null,
         },
       });
       setSettings(saved);
@@ -392,9 +401,16 @@ export default function App() {
     }
   }
 
-  async function handleSaveSettings(customPath: string | null): Promise<void> {
+  async function handleSaveSettings(
+    customPath: string | null,
+    proxyUrl: string | null,
+  ): Promise<void> {
     const saved = await invoke<AppSettings>("save_settings", {
-      settings: { customPath, language: settings?.language ?? null },
+      settings: {
+        customPath,
+        language: settings?.language ?? null,
+        proxyUrl,
+      },
     });
     setSettings(saved);
     setSettingsOpen(false);
@@ -598,12 +614,15 @@ export default function App() {
         <SettingsModal
           source={source}
           customPath={settings?.customPath ?? null}
+          proxyUrl={settings?.proxyUrl ?? null}
           onClose={() => setSettingsOpen(false)}
           onSave={handleSaveSettings}
           updateStatus={updateStatus}
           availableVersion={availableUpdate?.version ?? null}
           updateError={updateError}
-          onCheckUpdates={() => void checkForUpdates(true)}
+          onCheckUpdates={(proxyOverride) =>
+            void checkForUpdates(true, proxyOverride)
+          }
         />
       )}
     </div>

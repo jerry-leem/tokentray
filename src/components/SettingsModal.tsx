@@ -8,13 +8,14 @@ import type { UpdateStatus } from "./UpdateBanner";
 interface SettingsModalProps {
   source: DataSourceInfo | null;
   customPath: string | null;
+  proxyUrl: string | null;
   onClose: () => void;
-  /** Saves the new custom path (or `null` for default) and refreshes data. */
-  onSave: (customPath: string | null) => Promise<void>;
+  /** Saves the new custom path and proxy URL (or `null` for default) and refreshes data. */
+  onSave: (customPath: string | null, proxyUrl: string | null) => Promise<void>;
   updateStatus: UpdateStatus;
   availableVersion: string | null;
   updateError: string | null;
-  onCheckUpdates: () => void;
+  onCheckUpdates: (proxyOverride?: string | null) => void;
 }
 
 const KIND_LABEL_KEYS: Record<DataSourceInfo["kind"], string> = {
@@ -26,6 +27,7 @@ const KIND_LABEL_KEYS: Record<DataSourceInfo["kind"], string> = {
 export default function SettingsModal({
   source,
   customPath,
+  proxyUrl,
   onClose,
   onSave,
   updateStatus,
@@ -35,6 +37,7 @@ export default function SettingsModal({
 }: SettingsModalProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState(customPath ?? "");
+  const [proxyValue, setProxyValue] = useState(proxyUrl ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [appVersion, setAppVersion] = useState("0.1.0");
@@ -62,11 +65,11 @@ export default function SettingsModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, saving]);
 
-  async function handleSave(path: string | null) {
+  async function handleSave(path: string | null, proxy: string | null) {
     setSaving(true);
     setError(null);
     try {
-      await onSave(path);
+      await onSave(path, proxy);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setSaving(false);
@@ -166,7 +169,7 @@ export default function SettingsModal({
             <span className="text-slate-200">v{appVersion}</span>
             <button
               type="button"
-              onClick={onCheckUpdates}
+              onClick={() => onCheckUpdates(proxyValue.trim() || null)}
               disabled={
                 updateStatus === "checking" || updateStatus === "downloading"
               }
@@ -179,6 +182,26 @@ export default function SettingsModal({
               />
               {t("settings.checkUpdates")}
             </button>
+          </div>
+          <div className="mt-3 border-t border-slate-800 pt-3">
+            <label
+              htmlFor="update-proxy"
+              className="mb-1 block text-xs font-medium text-slate-300"
+            >
+              {t("settings.proxyUrl")}
+            </label>
+            <input
+              id="update-proxy"
+              type="text"
+              value={proxyValue}
+              onChange={(e) => setProxyValue(e.target.value)}
+              disabled={saving}
+              placeholder={t("settings.proxyPlaceholder")}
+              className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:border-amber-400 focus:outline-none disabled:opacity-50"
+            />
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              {t("settings.proxyHint")}
+            </p>
           </div>
           {updateStatus === "checking" && (
             <p className="mt-2 text-xs text-slate-400">
@@ -219,7 +242,8 @@ export default function SettingsModal({
             type="button"
             onClick={() => {
               setValue("");
-              void handleSave(null);
+              setProxyValue("");
+              void handleSave(null, null);
             }}
             disabled={saving}
             className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:opacity-50"
@@ -238,7 +262,9 @@ export default function SettingsModal({
             </button>
             <button
               type="button"
-              onClick={() => void handleSave(value.trim() || null)}
+              onClick={() =>
+                void handleSave(value.trim() || null, proxyValue.trim() || null)
+              }
               disabled={saving}
               className="flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-amber-300 disabled:opacity-50"
             >

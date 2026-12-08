@@ -111,7 +111,10 @@
     "saving": "正在保存…",
     "updates": "更新",
     "currentVersion": "当前版本",
-    "checkUpdates": "检查更新"
+    "checkUpdates": "检查更新",
+    "proxyUrl": "更新代理（可选）",
+    "proxyPlaceholder": "http://proxy.company.com:8080 或 socks5h://127.0.0.1:1080",
+    "proxyHint": "留空则自动检测系统代理（Windows PAC/WPAD、系统代理设置或 HTTPS_PROXY 环境变量）。"
   },
   "updater": {
     "unavailable": "更新程序仅在桌面应用内可用。",

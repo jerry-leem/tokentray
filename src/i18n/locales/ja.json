@@ -111,7 +111,10 @@
     "saving": "保存中…",
     "updates": "アップデート",
     "currentVersion": "現在のバージョン",
-    "checkUpdates": "アップデートを確認"
+    "checkUpdates": "アップデートを確認",
+    "proxyUrl": "アップデート用プロキシ（任意）",
+    "proxyPlaceholder": "http://proxy.company.com:8080 または socks5h://127.0.0.1:1080",
+    "proxyHint": "空欄にするとシステムプロキシ（Windows PAC/WPAD、OSプロキシ設定、HTTPS_PROXY 環境変数）を自動検出します。"
   },
   "updater": {
     "unavailable": "アップデーターはデスクトップアプリでのみ利用できます。",
