@@ -27,6 +27,18 @@
 
 ### macOS (Apple Silicon / Intel)
 
+#### 자동 설치 (권장)
+
+아래 명령 한 번으로 Apple Silicon / Intel 자동 감지, 최신 `.dmg` 다운로드, `/Applications` 복사 및 Gatekeeper 격리 속성 제거(`xattr -cr`)까지 한 번에 처리됩니다.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jerry-leem/tokentray/main/scripts/install-macos.sh | bash
+```
+
+특정 버전을 설치하려면 버전을 인자로 전달합니다: `bash -s -- 0.1.2`
+
+#### 수동 설치
+
 1. 사용 중인 Mac에 맞는 `.dmg` 파일을 내려받습니다.
    - Apple Silicon (M1/M2/M3/M4): `TokenTray_<버전>_aarch64.dmg`
    - Intel Mac: `TokenTray_<버전>_x64.dmg`
