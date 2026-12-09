@@ -2,6 +2,11 @@
 
 `SPEC.md`의 5단계 마일스톤을 순서대로 진행하며, Phase가 끝날 때마다 완료 내역과 다음 세션 인계 사항을 이 파일에 기록합니다.
 
+## 2026-12-09 후속 설계와 macOS 메뉴 막대
+
+- [여러 코딩 에이전트의 로컬 사용량 분석](docs/multi-agent-analytics.md)에 OpenCode, Codex, Claude Code, agy의 원본 선택, 중복 제거, 토큰 정규화와 인수 기준을 정리했다. 구현은 문서의 1단계인 OpenCode 집계 결과 대조부터 시작한다.
+- macOS 빌드는 시작할 때 대시보드를 숨긴다. 로컬 릴리스 번들에서 macOS 활성화 정책 `accessory`, 메뉴 막대 항목 1개, 표시 중인 대시보드 0개를 확인했다. 잠긴 화면에서 아이콘 클릭 후 창을 열고 닫는 시나리오는 검증하지 못했다.
+
 ## 원격 저장소 정보
 
 - **GitHub 저장소**: `https://github.com/jerry-leem/tokentray` (Public)
