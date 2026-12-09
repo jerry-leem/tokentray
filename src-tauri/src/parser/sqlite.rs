@@ -60,19 +60,17 @@ fn resolve_message_table(conn: &Connection) -> Result<Option<String>, String> {
 /// table is preferred when present, falling back to the legacy `message`
 /// table. Schema differences (missing optional columns, extra columns, or
 /// a missing message table) degrade to warnings instead of errors.
-pub(crate) fn parse_sqlite_db(db_path: &Path) -> Result<(Vec<MessageRecord>, Vec<String>), String> {
+pub(crate) fn parse_sqlite_db(db_path: &Path) -> Result<(Vec<MessageRecord>, u64), String> {
     let conn = Connection::open_with_flags(
         db_path,
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
     .map_err(|e| format!("failed to open SQLite database {}: {e}", db_path.display()))?;
 
-    let mut warnings = Vec::new();
     let mut records = Vec::new();
 
     let Some(table) = resolve_message_table(&conn)? else {
-        warnings.push("No `message` or `session_message` table found in database.".to_string());
-        return Ok((records, warnings));
+        return Ok((records, 1));
     };
 
     let columns = table_columns(&conn, &table)?;
@@ -81,10 +79,7 @@ pub(crate) fn parse_sqlite_db(db_path: &Path) -> Result<(Vec<MessageRecord>, Vec
         .map(|name| name.to_string())
         .find(|name| columns.contains(name) && is_safe_identifier(name));
     let Some(payload_column) = payload_column else {
-        warnings.push(format!(
-            "`{table}` table has no JSON payload column (expected `data`); skipping."
-        ));
-        return Ok((records, warnings));
+        return Ok((records, 1));
     };
     let time_column = TIME_COLUMNS
         .iter()
@@ -151,13 +146,7 @@ pub(crate) fn parse_sqlite_db(db_path: &Path) -> Result<(Vec<MessageRecord>, Vec
         }
     }
 
-    if malformed > 0 {
-        warnings.push(format!(
-            "Skipped {malformed} assistant message row(s) with invalid JSON or no timestamp."
-        ));
-    }
-
-    Ok((records, warnings))
+    Ok((records, malformed as u64))
 }
 #[cfg(test)]
 pub(crate) fn create_mock_db_for_test(path: &Path) {
@@ -352,7 +341,7 @@ mod tests {
         let db_path = dir.path().join("opencode.db");
         create_mock_db_for_test(&db_path);
 
-        let (records, warnings) = parse_sqlite_db(&db_path).unwrap();
+        let (records, errors) = parse_sqlite_db(&db_path).unwrap();
         assert_eq!(records.len(), 2, "user message must be skipped");
 
         let anthropic = records
@@ -371,8 +360,7 @@ mod tests {
         let openai = records.iter().find(|r| r.provider_id == "openai").unwrap();
         assert_eq!(openai.date, timestamp_to_date(1_775_126_346_305).unwrap());
 
-        assert_eq!(warnings.len(), 1);
-        assert!(warnings[0].contains("Skipped 1"));
+        assert_eq!(errors, 1);
     }
 
     #[test]
@@ -384,10 +372,9 @@ mod tests {
             .execute_batch("CREATE TABLE other (x INTEGER);")
             .unwrap();
 
-        let (records, warnings) = parse_sqlite_db(&db_path).unwrap();
+        let (records, errors) = parse_sqlite_db(&db_path).unwrap();
         assert!(records.is_empty());
-        assert_eq!(warnings.len(), 1);
-        assert!(warnings[0].contains("message"));
+        assert_eq!(errors, 1);
     }
 
     #[test]
@@ -396,12 +383,11 @@ mod tests {
         let db_path = dir.path().join("minimal.db");
         create_mock_db_with_schema(&db_path, false, None);
 
-        let (records, warnings) = parse_sqlite_db(&db_path).unwrap();
+        let (records, errors) = parse_sqlite_db(&db_path).unwrap();
         // The no-timestamp row cannot be dated without the DB column.
         assert_eq!(records.len(), 1);
         assert_eq!(records[0].provider_id, "anthropic");
-        assert_eq!(warnings.len(), 1);
-        assert!(warnings[0].contains("Skipped 2"));
+        assert_eq!(errors, 2);
     }
 
     #[test]
@@ -441,8 +427,8 @@ mod tests {
         let db_path = dir.path().join("v2.db");
         create_mock_v2_db_for_test(&db_path);
 
-        let (records, warnings) = parse_sqlite_db(&db_path).unwrap();
-        assert!(warnings.is_empty());
+        let (records, errors) = parse_sqlite_db(&db_path).unwrap();
+        assert_eq!(errors, 0);
         // The user row is skipped via the type column.
         assert_eq!(records.len(), 2);
 
@@ -509,8 +495,8 @@ mod tests {
         // ...plus a v2 `session_message` table with one assistant row.
         add_v2_table_with_row(&db_path, "v2-provider", "v2-model");
 
-        let (records, warnings) = parse_sqlite_db(&db_path).unwrap();
-        assert!(warnings.is_empty());
+        let (records, errors) = parse_sqlite_db(&db_path).unwrap();
+        assert_eq!(errors, 0);
         // Only the session_message row is read.
         assert_eq!(records.len(), 1);
         assert_eq!(records[0].provider_id, "v2-provider");

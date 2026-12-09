@@ -5,6 +5,7 @@ import {
   formatCompactNumber,
   formatExactNumber,
   formatPercent,
+  formatMeasured,
   formatTps,
   formatTtft,
 } from "../utils/format";
@@ -46,9 +47,16 @@ export default function KpiCards({ summary }: { summary: AnalyticsSummary }) {
       <KpiCard
         icon="token"
         label={t("kpi.processedTokens")}
-        value={formatCompactNumber(summary.processedTokens)}
+        value={formatMeasured(
+          summary.processedTokens,
+          summary.unclassified > 0,
+          formatCompactNumber,
+        )}
         title={t("kpi.processedTokensTitle", {
-          processed: formatExactNumber(summary.processedTokens),
+          processed: formatMeasured(
+            summary.processedTokens,
+            summary.unclassified > 0,
+          ),
           total: formatExactNumber(summary.totalTokens),
         })}
         sub={
@@ -67,11 +75,15 @@ export default function KpiCards({ summary }: { summary: AnalyticsSummary }) {
       <KpiCard
         icon="bolt"
         label={t("kpi.cacheHitRate")}
-        value={formatPercent(summary.overallCacheHitRate)}
+        value={
+          summary.cacheDenominator
+            ? formatPercent(summary.overallCacheHitRate)
+            : t("kpi.noData")
+        }
         title={t("kpi.cacheHitRateTitle")}
         sub={t("kpi.cacheHitRateSub", {
-          cacheRead: formatExactNumber(summary.cacheRead),
-          totalPrompt: formatExactNumber(summary.totalPromptTokens),
+          cacheRead: formatExactNumber(summary.cacheNumerator),
+          totalPrompt: formatExactNumber(summary.cacheDenominator),
         })}
       />
       <KpiCard
@@ -83,7 +95,10 @@ export default function KpiCards({ summary }: { summary: AnalyticsSummary }) {
         })}
         sub={t("kpi.cachedSavedSub", {
           total: formatCompactNumber(summary.totalTokens),
-          count: formatExactNumber(summary.totalRequests),
+          count: formatMeasured(
+            summary.totalRequests,
+            summary.totalRequests < summary.observations,
+          ),
         })}
       />
       <KpiCard

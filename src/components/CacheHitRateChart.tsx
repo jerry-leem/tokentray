@@ -30,8 +30,8 @@ function HitRateTooltip(props: Partial<TooltipContentProps<number, string>>) {
         <div className="mt-1 text-slate-400">
           {t("hitRateChart.cacheReadPrompt")}{" "}
           <span className="tabular-nums">
-            {formatExactNumber(row.cacheRead)} /{" "}
-            {formatExactNumber(row.totalPromptTokens)}
+            {formatExactNumber(row.cacheNumerator)} /{" "}
+            {formatExactNumber(row.cacheDenominator)}
           </span>
         </div>
       )}
@@ -41,7 +41,7 @@ function HitRateTooltip(props: Partial<TooltipContentProps<number, string>>) {
 
 export default function CacheHitRateChart({ daily }: { daily: DailyStats[] }) {
   const { t } = useTranslation();
-  if (daily.length === 0) {
+  if (!daily.some((d) => d.cacheDenominator > 0)) {
     return (
       <div className="flex h-64 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm text-slate-500">
         {t("hitRateChart.empty")}
@@ -56,11 +56,25 @@ export default function CacheHitRateChart({ daily }: { daily: DailyStats[] }) {
       </h2>
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={daily} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+          <AreaChart
+            data={daily.map((d) => ({
+              ...d,
+              cacheHitRate: d.cacheDenominator ? d.cacheHitRate : null,
+            }))}
+            margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+          >
             <defs>
               <linearGradient id="hitRateFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--chart-green)" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="var(--chart-green)" stopOpacity={0.02} />
+                <stop
+                  offset="0%"
+                  stopColor="var(--chart-green)"
+                  stopOpacity={0.35}
+                />
+                <stop
+                  offset="100%"
+                  stopColor="var(--chart-green)"
+                  stopOpacity={0.02}
+                />
               </linearGradient>
             </defs>
             <CartesianGrid stroke="var(--color-slate-800)" vertical={false} />

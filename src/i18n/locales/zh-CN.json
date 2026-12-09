@@ -1,4 +1,26 @@
 {
+  "agents": {
+    "observations": "观测数",
+    "samples": "样本数",
+    "agent": "智能体",
+    "all": "所有智能体",
+    "title": "各智能体用量",
+    "status": "数据源状态",
+    "ready": "就绪",
+    "empty": "无用量",
+    "missing": "未找到数据源",
+    "partial": "部分读取失败",
+    "raw": "仅原始计数",
+    "diagnostics": "读取错误 {{errors}} 条 · 排除 {{excluded}} 条",
+    "pathHint": "在设置中指定本地数据目录，或在支持的智能体中运行一次会话。",
+    "cost": "已知费用 (USD)",
+    "coverage": "样本数 / 观测数",
+    "unclassified": "未分类",
+    "formula": "缓存命中率为缓存读取量除以未缓存输入与缓存读取量之和。",
+    "rawTitle": "agy 原始计数 · 不计入令牌总量",
+    "input": "输入",
+    "filter": "筛选"
+  },
   "app": {
     "loadingSource": "正在加载数据源…",
     "sourceSqlite": "SQLite",

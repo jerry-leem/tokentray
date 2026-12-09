@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
-import type { AnalyticsReport } from "../types/analytics";
+import { agentNames, type AnalyticsReport } from "../types/analytics";
 import Icon from "./Icon";
 
 export default function ExcelExport({
@@ -21,9 +21,62 @@ export default function ExcelExport({
     setResult(null);
     try {
       const saved = await invoke<boolean>("export_excel", {
-        daily: report.daily,
-        models: report.models,
+        report,
         labels: {
+          agentSheet: t("agents.title"),
+          rawSheet: "agy",
+          filterSheet: t("agents.filter"),
+          agentHeaders: [
+            t("agents.agent"),
+            t("modelBreakdown.totalWithCache"),
+            t("modelBreakdown.requests"),
+            t("agents.observations"),
+            t("agents.cost"),
+            t("kpi.cacheHitRate"),
+            t("perfChart.weightedTps"),
+            t("perfChart.medianTtft") + " (ms)",
+            t("agents.status"),
+            ...[
+              "agents.cost",
+              "kpi.cacheHitRate",
+              "perfChart.weightedTps",
+              "perfChart.medianTtft",
+            ].map((k) => t(k) + " · " + t("agents.samples")),
+          ],
+          rawHeaders: [
+            "excel.date",
+            "modelBreakdown.model",
+            "agents.input",
+            "tokenUsageChart.cacheRead",
+            "tokenUsageChart.output",
+          ].map((k) => t(k)),
+          filterRows: [
+            [
+              t("agents.agent"),
+              report.filter.agentId
+                ? agentNames[report.filter.agentId]
+                : t("agents.all"),
+            ],
+            [
+              t("controls.modelFilter"),
+              report.filter.modelKey ?? t("controls.allModels"),
+            ],
+            [t("range.startDate"), report.filter.startDate ?? ""],
+            [t("range.endDate"), report.filter.endDate ?? ""],
+            [t("kpi.cacheHitRate"), t("agents.formula")],
+            ...(report.rawUsage.length ? [["agy", t("agents.rawTitle")]] : []),
+          ],
+          sourceLabels: report.sources.map(
+            (s) =>
+              t("agents." + s.status) +
+              (s.errors || s.excluded
+                ? " · " +
+                  t("agents.diagnostics", {
+                    errors: s.errors,
+                    excluded: s.excluded,
+                  })
+                : ""),
+          ),
           charts: t("excel.charts"),
           daily: t("excel.daily"),
           models: t("excel.models"),
@@ -49,6 +102,7 @@ export default function ExcelExport({
             t("perfChart.avgTtft") + " (ms)",
             t("excel.tpsSamples"),
             t("excel.ttftSamples"),
+            t("agents.unclassified"),
           ],
           modelHeaders: [
             t("modelBreakdown.model"),

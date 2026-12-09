@@ -1,17 +1,28 @@
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { Trans, useTranslation } from "react-i18next";
-import type { DataSourceInfo, Theme } from "../types/analytics";
+import {
+  agentNames,
+  type AgentPaths,
+  type DataSourceInfo,
+  type Theme,
+} from "../types/analytics";
 import Icon from "./Icon";
 import type { UpdateStatus } from "./UpdateBanner";
 
 interface SettingsModalProps {
   source: DataSourceInfo | null;
   customPath: string | null;
+  agentPaths: AgentPaths;
   proxyUrl: string | null;
   theme: Theme;
   onClose: () => void;
-  onSave: (customPath: string | null, proxyUrl: string | null, theme: Theme) => Promise<void>;
+  onSave: (
+    customPath: string | null,
+    proxyUrl: string | null,
+    theme: Theme,
+    paths: AgentPaths,
+  ) => Promise<void>;
   updateStatus: UpdateStatus;
   availableVersion: string | null;
   updateError: string | null;
@@ -29,6 +40,7 @@ const KIND_LABEL_KEYS: Record<DataSourceInfo["kind"], string> = {
 export default function SettingsModal({
   source,
   customPath,
+  agentPaths,
   proxyUrl,
   theme,
   onClose,
@@ -40,6 +52,7 @@ export default function SettingsModal({
   onOpenChangelog,
 }: SettingsModalProps) {
   const { t } = useTranslation();
+  const [paths, setPaths] = useState(agentPaths);
   const [value, setValue] = useState(customPath ?? "");
   const [proxyValue, setProxyValue] = useState(proxyUrl ?? "");
   const [selectedTheme, setSelectedTheme] = useState(theme);
@@ -70,11 +83,16 @@ export default function SettingsModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, saving]);
 
-  async function handleSave(path: string | null, proxy: string | null, nextTheme: Theme) {
+  async function handleSave(
+    path: string | null,
+    proxy: string | null,
+    nextTheme: Theme,
+    nextPaths = paths,
+  ) {
     setSaving(true);
     setError(null);
     try {
-      await onSave(path, proxy, nextTheme);
+      await onSave(path, proxy, nextTheme, nextPaths);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setSaving(false);
@@ -114,7 +132,9 @@ export default function SettingsModal({
           {t("settings.theme")}
           <select
             value={selectedTheme}
-            onChange={(e) => setSelectedTheme(e.target.value === "light" ? "light" : "dark")}
+            onChange={(e) =>
+              setSelectedTheme(e.target.value === "light" ? "light" : "dark")
+            }
             disabled={saving}
             className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-amber-400 focus:outline-none"
           >
@@ -125,17 +145,21 @@ export default function SettingsModal({
 
         <section className="mb-5 rounded-lg border border-slate-800 bg-slate-950 p-3 text-sm">
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">
-            {t("settings.currentSource")}
+            OpenCode · {t("settings.currentSource")}
           </p>
           <dl className="space-y-1">
             <div className="flex gap-2">
-              <dt className="w-28 shrink-0 text-slate-500">{t("settings.kind")}</dt>
+              <dt className="w-28 shrink-0 text-slate-500">
+                {t("settings.kind")}
+              </dt>
               <dd className="text-slate-200">
                 {source ? t(KIND_LABEL_KEYS[source.kind]) : "—"}
               </dd>
             </div>
             <div className="flex gap-2">
-              <dt className="w-28 shrink-0 text-slate-500">{t("settings.path")}</dt>
+              <dt className="w-28 shrink-0 text-slate-500">
+                {t("settings.path")}
+              </dt>
               <dd
                 className="truncate text-slate-200"
                 title={source?.path ?? undefined}
@@ -147,9 +171,7 @@ export default function SettingsModal({
               <dt className="w-28 shrink-0 text-slate-500">
                 {t("settings.resolvedFrom")}
               </dt>
-              <dd className="text-slate-200">
-                {source?.resolvedFrom ?? "—"}
-              </dd>
+              <dd className="text-slate-200">{source?.resolvedFrom ?? "—"}</dd>
             </div>
           </dl>
         </section>
@@ -176,6 +198,24 @@ export default function SettingsModal({
           />
         </p>
 
+        {(["codex", "claude", "agy"] as const).map((id) => (
+          <label key={id} className="mt-3 block text-sm text-slate-300">
+            {agentNames[id]} · {t("settings.path")}
+            <input
+              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+              disabled={saving}
+              value={paths[id] ?? ""}
+              placeholder={
+                {
+                  codex: "~/.codex",
+                  claude: "~/.claude",
+                  agy: "~/.gemini/antigravity-cli/brain",
+                }[id]
+              }
+              onChange={(e) => setPaths({ ...paths, [id]: e.target.value })}
+            />
+          </label>
+        ))}
         <section className="mt-5 rounded-lg border border-slate-800 bg-slate-950 p-3 text-sm">
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">
             {t("settings.updates")}
@@ -202,9 +242,13 @@ export default function SettingsModal({
               className="ml-auto flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-50"
             >
               <Icon
-                name={updateStatus === "checking" ? "progress_activity" : "upgrade"}
+                name={
+                  updateStatus === "checking" ? "progress_activity" : "upgrade"
+                }
                 size={16}
-                className={updateStatus === "checking" ? "animate-spin" : undefined}
+                className={
+                  updateStatus === "checking" ? "animate-spin" : undefined
+                }
               />
               {t("settings.checkUpdates")}
             </button>
@@ -270,7 +314,8 @@ export default function SettingsModal({
               setValue("");
               setProxyValue("");
               setSelectedTheme("dark");
-              void handleSave(null, null, "dark");
+              setPaths({});
+              void handleSave(null, null, "dark", {});
             }}
             disabled={saving}
             className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:opacity-50"
@@ -290,7 +335,11 @@ export default function SettingsModal({
             <button
               type="button"
               onClick={() =>
-                void handleSave(value.trim() || null, proxyValue.trim() || null, selectedTheme)
+                void handleSave(
+                  value.trim() || null,
+                  proxyValue.trim() || null,
+                  selectedTheme,
+                )
               }
               disabled={saving}
               className="flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-amber-300 disabled:opacity-50"

@@ -1,4 +1,8 @@
+mod agy;
+mod claude;
+mod codex;
 pub mod legacy_json;
+mod logs;
 pub mod sqlite;
 
 use std::path::{Path, PathBuf};
@@ -358,7 +362,8 @@ pub(crate) fn parse_message_value_with_fallback(
         .or_else(|| json_str(value, "provider_id"))
         .or_else(|| nested_str(value, &["model", "providerID"]))
         .or_else(|| nested_str(value, &["model", "provider_id"]))
-        .unwrap_or_default();
+        .filter(|p| !p.is_empty())
+        .unwrap_or_else(|| "unknown-opencode".to_owned());
     let model_id = json_str(value, "modelID")
         .or_else(|| json_str(value, "model_id"))
         .or_else(|| nested_str(value, &["model", "modelID"]))
@@ -386,6 +391,12 @@ pub(crate) fn parse_message_value_with_fallback(
     };
 
     Some(MessageRecord {
+        agent_id: crate::models::AgentId::Opencode,
+        request_known: true,
+        unclassified: 0,
+        cache_known: tokens.and_then(|t| json_u64(t, "input")).is_some()
+            && cache.and_then(|c| json_u64(c, "read")).is_some(),
+        cost_known: json_f64(value, "cost").is_some(),
         date,
         provider_id,
         model_id,
@@ -402,40 +413,145 @@ pub(crate) fn parse_message_value_with_fallback(
     })
 }
 
-/// Load the analytics report from the resolved local data source.
-///
-/// Returns an empty report with [`DataSourceKind::None`] when no OpenCode
-/// data source exists. Errors only for fatal I/O problems (e.g. an
-/// unreadable SQLite file); malformed individual records become warnings.
-pub fn load_analytics(
-    custom_path: Option<&str>,
-    filter: &AnalyticsFilter,
-) -> Result<AnalyticsReport, String> {
-    let source = resolve_data_source(custom_path);
-    match source.kind {
-        DataSourceKind::Sqlite => {
-            let path = source
-                .path
-                .as_deref()
-                .ok_or_else(|| "SQLite source resolved without a path".to_string())?;
-            let (records, warnings) = sqlite::parse_sqlite_db(Path::new(path))?;
-            Ok(aggregate_records(&records, filter, source, warnings))
-        }
-        DataSourceKind::LegacyJson => {
-            let path = source
-                .path
-                .as_deref()
-                .ok_or_else(|| "legacy JSON source resolved without a path".to_string())?;
-            let (records, warnings) = legacy_json::parse_legacy_dir(Path::new(path))?;
-            Ok(aggregate_records(&records, filter, source, warnings))
-        }
-        DataSourceKind::None => Ok(aggregate_records(
-            &[],
-            filter,
-            source,
-            vec!["No OpenCode data source found.".to_string()],
-        )),
+pub struct LocalUsage {
+    source: DataSourceInfo,
+    records: Vec<MessageRecord>,
+    sources: Vec<crate::models::AgentSource>,
+    raw: Vec<crate::models::RawUsage>,
+}
+
+fn read_opencode(source: &DataSourceInfo) -> logs::Scan {
+    let Some(path) = source.path.as_deref().map(Path::new) else {
+        return logs::Scan::default();
+    };
+    let parsed = match source.kind {
+        DataSourceKind::Sqlite => sqlite::parse_sqlite_db(path),
+        DataSourceKind::LegacyJson => legacy_json::parse_legacy_dir(path),
+        DataSourceKind::None => return logs::Scan::default(),
+    };
+    let (records, errors) = parsed.unwrap_or_else(|_| (Vec::new(), 1));
+    logs::Scan {
+        found: true,
+        records,
+        errors,
+        ..Default::default()
     }
+}
+
+pub fn read_sources(settings: &crate::settings::AppSettings) -> LocalUsage {
+    use crate::models::{AgentId, AgentSource, SourceStatus};
+    let home =
+        std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
+    let expand_home = |value: &String| {
+        let path = Path::new(value);
+        match (home.as_ref(), path.strip_prefix("~")) {
+            (Some(home), Ok(rest)) => home.join(rest),
+            _ => path.to_owned(),
+        }
+    };
+    let custom = settings
+        .agent_paths
+        .get(&AgentId::Opencode)
+        .or(settings.custom_path.as_ref())
+        .map(expand_home);
+    let source = resolve_data_source(custom.as_deref().and_then(Path::to_str));
+    let read_logs =
+        |id: AgentId, env: Option<&str>, default: &str, read: fn(&Path) -> logs::Scan| {
+            settings
+                .agent_paths
+                .get(&id)
+                .map(expand_home)
+                .or_else(|| env.and_then(std::env::var_os).map(PathBuf::from))
+                .or_else(|| home.as_ref().map(|home| home.join(default)))
+                .map(|path| read(&path))
+                .unwrap_or_default()
+        };
+    let mut records = Vec::new();
+    let mut sources = Vec::new();
+    let mut raw_usage = Vec::new();
+    for (agent_id, scan) in [
+        (AgentId::Opencode, read_opencode(&source)),
+        (
+            AgentId::Codex,
+            read_logs(AgentId::Codex, Some("CODEX_HOME"), ".codex", codex::read),
+        ),
+        (
+            AgentId::Claude,
+            read_logs(
+                AgentId::Claude,
+                Some("CLAUDE_CONFIG_DIR"),
+                ".claude",
+                claude::read,
+            ),
+        ),
+        (
+            AgentId::Agy,
+            read_logs(
+                AgentId::Agy,
+                None,
+                ".gemini/antigravity-cli/brain",
+                agy::read,
+            ),
+        ),
+    ] {
+        let status = if scan.errors > 0 {
+            SourceStatus::Partial
+        } else if !scan.found {
+            SourceStatus::Missing
+        } else if !scan.records.is_empty() {
+            SourceStatus::Ready
+        } else if !scan.raw.is_empty() {
+            SourceStatus::Raw
+        } else {
+            SourceStatus::Empty
+        };
+        sources.push(AgentSource {
+            agent_id,
+            status,
+            errors: scan.errors,
+            excluded: scan.excluded,
+        });
+        records.extend(scan.records);
+        raw_usage.extend(scan.raw);
+    }
+    LocalUsage {
+        source,
+        records,
+        sources,
+        raw: raw_usage,
+    }
+}
+
+impl LocalUsage {
+    pub fn report(&self, filter: &AnalyticsFilter) -> AnalyticsReport {
+        let mut report = aggregate_records(&self.records, filter, self.source.clone(), vec![]);
+        report.sources = self.sources.clone();
+        if filter
+            .agent_id
+            .is_none_or(|id| id == crate::models::AgentId::Agy)
+        {
+            for row in &self.raw {
+                let key = format!("unknown-agy/{}", row.model_id);
+                if filter.start_date.as_ref().is_none_or(|d| d <= &row.date)
+                    && filter.end_date.as_ref().is_none_or(|d| d >= &row.date)
+                    && filter.model_key.as_ref().is_none_or(|k| k == &key)
+                {
+                    report.raw_usage.push(row.clone());
+                }
+                report.available_models.push(key);
+            }
+            report.available_models.sort();
+            report.available_models.dedup();
+        }
+        report
+    }
+}
+#[cfg(test)]
+fn load_analytics(
+    settings: &crate::settings::AppSettings,
+    filter: &AnalyticsFilter,
+) -> AnalyticsReport {
+    read_sources(settings).report(filter)
 }
 
 #[cfg(test)]
@@ -446,6 +562,82 @@ mod tests {
 
     /// Serializes tests that mutate process-global environment variables.
     static ENV_LOCK: Mutex<()> = Mutex::new(());
+
+    fn test_settings(root: &Path, oc: Option<&Path>) -> crate::settings::AppSettings {
+        use crate::models::AgentId;
+        crate::settings::AppSettings {
+            custom_path: oc.map(|p| p.to_string_lossy().into_owned()),
+            agent_paths: [AgentId::Codex, AgentId::Claude, AgentId::Agy]
+                .into_iter()
+                .map(|id| (id, root.join("absent").to_string_lossy().into_owned()))
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn agents_share_a_filter_and_keep_raw_counters_out_of_totals() {
+        use crate::models::{AgentId, SourceStatus};
+        use serde_json::json;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let db = root.join("bad.db");
+        fs::write(&db, b"invalid SQLite").unwrap();
+        let mut settings = test_settings(root, Some(&db));
+        for id in [AgentId::Codex, AgentId::Claude, AgentId::Agy] {
+            settings
+                .agent_paths
+                .insert(id, root.to_string_lossy().into_owned());
+        }
+        let ts = "2026-06-01T12:00:00Z";
+        let write = |name: &str, rows: Vec<Value>| {
+            let path = root.join(name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(
+                path,
+                rows.iter().map(|r| format!("{r}\n")).collect::<String>(),
+            )
+            .unwrap();
+        };
+        let session = "11111111-1111-4111-8111-111111111111";
+        let usage = json!({"input_tokens":120,"cached_input_tokens":20,"output_tokens":30,"reasoning_output_tokens":10,"total_tokens":150});
+        let event = json!({"timestamp":ts,"type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":usage,"total_token_usage":usage}}});
+        write("sessions/2026/06/01/rollout-2026-06-01T12-00-00-11111111-1111-4111-8111-111111111111.jsonl",vec![
+            json!({"timestamp":ts,"type":"session_meta","payload":{"id":session,"model_provider":"openai"}}),
+            json!({"timestamp":ts,"type":"turn_context","payload":{"model":"shared"}}),event.clone(),event
+        ]);
+        let response = json!({"type":"assistant","timestamp":ts,"sessionId":session,"requestId":"req","message":{"id":"msg","model":"shared","usage":{"input_tokens":40,"cache_read_input_tokens":60,"cache_creation_input_tokens":10,"output_tokens":15}}});
+        write(
+            &format!("projects/project/{session}.jsonl"),
+            vec![response.clone(), response],
+        );
+        write(
+            "conv/.system_generated/logs/transcript_full.jsonl",
+            vec![
+                json!({"step_index":1,"type":"PLANNER_RESPONSE","created_at":ts,"model":"shared","input_tokens":15,"cache_read_tokens":30,"output_tokens":2}),
+            ],
+        );
+        let usage = read_sources(&settings);
+        let report = usage.report(&Default::default());
+        assert_eq!(report.summary.total_tokens, 275);
+        assert_eq!(report.summary.total_requests, 2);
+        assert_eq!(report.summary.cache_read, 80);
+        assert_eq!(report.raw_usage.len(), 1);
+        assert_eq!(report.sources[0].status, SourceStatus::Partial);
+        for (id, tokens) in [
+            (AgentId::Codex, 150),
+            (AgentId::Claude, 125),
+            (AgentId::Agy, 0),
+        ] {
+            let scoped = usage.report(&AnalyticsFilter {
+                agent_id: Some(id),
+                ..Default::default()
+            });
+            assert_eq!(scoped.summary.total_tokens, tokens);
+            assert_eq!(scoped.available_models.len(), 1);
+            assert_eq!(scoped.raw_usage.len(), usize::from(id == AgentId::Agy));
+        }
+    }
 
     fn write_db(path: &Path) {
         fs::write(path, b"SQLite format 3\0").unwrap();
@@ -713,13 +905,15 @@ mod tests {
         crate::parser::sqlite::create_mock_db_for_test(&db_path);
 
         let report = crate::parser::load_analytics(
-            Some(db_path.to_str().unwrap()),
+            &test_settings(dir.path(), Some(&db_path)),
             &AnalyticsFilter::default(),
-        )
-        .unwrap();
+        );
         assert_eq!(report.source.kind, DataSourceKind::Sqlite);
         assert_eq!(report.source.resolved_from, "custom");
-        assert!(!report.daily.is_empty());
+        assert_eq!(report.summary.total_tokens, 259);
+        assert_eq!(report.daily[0].request_count, 2);
+        assert_eq!(report.models[0].total_tokens, 240);
+        assert_eq!(report.agents[0].total_tokens, 259);
     }
 
     #[test]
@@ -729,12 +923,14 @@ mod tests {
         crate::parser::legacy_json::write_mock_legacy_dir_for_test(&data_dir);
 
         let report = crate::parser::load_analytics(
-            Some(data_dir.to_str().unwrap()),
+            &test_settings(dir.path(), Some(&data_dir)),
             &AnalyticsFilter::default(),
-        )
-        .unwrap();
+        );
         assert_eq!(report.source.kind, DataSourceKind::LegacyJson);
-        assert!(!report.daily.is_empty());
+        assert_eq!(report.summary.total_tokens, 273);
+        assert_eq!(report.daily[0].request_count, 2);
+        assert_eq!(report.models[0].total_tokens, 213);
+        assert_eq!(report.agents[0].total_tokens, 273);
     }
 
     #[test]
@@ -748,7 +944,10 @@ mod tests {
         std::env::remove_var("OPENCODE_DB");
         std::env::remove_var("OPENCODE_DATA");
 
-        let result = crate::parser::load_analytics(None, &AnalyticsFilter::default());
+        let report = crate::parser::load_analytics(
+            &test_settings(dir.path(), None),
+            &AnalyticsFilter::default(),
+        );
 
         match saved_home {
             Some(v) => std::env::set_var("HOME", v),
@@ -763,12 +962,14 @@ mod tests {
             None => std::env::remove_var("OPENCODE_DATA"),
         }
 
-        let report = result.unwrap();
         assert_eq!(report.source.kind, DataSourceKind::None);
         assert_eq!(report.summary.total_tokens, 0);
         assert!(report.daily.is_empty());
         assert!(report.models.is_empty());
-        assert!(!report.warnings.is_empty());
+        assert!(report
+            .sources
+            .iter()
+            .all(|s| s.status == crate::models::SourceStatus::Missing));
     }
 
     fn perf_payload(time: serde_json::Value, output: u64, reasoning: u64) -> Value {

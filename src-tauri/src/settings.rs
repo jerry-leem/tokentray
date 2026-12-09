@@ -12,6 +12,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub custom_path: Option<String>,
     #[serde(default)]
+    pub agent_paths: std::collections::BTreeMap<crate::models::AgentId, String>,
+    #[serde(default)]
     pub language: Option<String>,
     #[serde(default)]
     pub proxy_url: Option<String>,
@@ -32,6 +34,11 @@ impl AppSettings {
     pub fn normalized(self) -> Self {
         Self {
             custom_path: normalize_option(self.custom_path),
+            agent_paths: self
+                .agent_paths
+                .into_iter()
+                .filter_map(|(id, path)| normalize_option(Some(path)).map(|p| (id, p)))
+                .collect(),
             language: normalize_option(self.language),
             proxy_url: normalize_option(self.proxy_url),
             theme: self.theme,
@@ -63,7 +70,13 @@ pub fn load_settings_from_path(path: &Path) -> Result<AppSettings, String> {
 /// Normalize and persist `settings` to `path`, creating parent
 /// directories as needed. Returns the stored (normalized) settings.
 pub fn save_settings_to_path(path: &Path, settings: &AppSettings) -> Result<AppSettings, String> {
-    let settings = settings.clone().normalized();
+    let mut settings = settings.clone().normalized();
+    if let Some(legacy) = settings.custom_path.take() {
+        settings
+            .agent_paths
+            .entry(crate::models::AgentId::Opencode)
+            .or_insert(legacy);
+    }
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)
             .map_err(|e| format!("Failed to create {}: {e}", parent.display()))?;
@@ -102,7 +115,16 @@ mod tests {
         let dir = tempdir().unwrap();
         let path = dir.path().join("nested").join("settings.json");
         let original = AppSettings {
-            custom_path: Some("/Users/dev/.opencode".to_string()),
+            agent_paths: [
+                (
+                    crate::models::AgentId::Opencode,
+                    "/Users/dev/.opencode".to_string(),
+                ),
+                (crate::models::AgentId::Claude, "/data/claude".to_string()),
+            ]
+            .into_iter()
+            .collect(),
+            custom_path: None,
             language: Some("ko".to_string()),
             proxy_url: Some("http://proxy.corp.local:8080".to_string()),
             theme: Some(tauri::Theme::Light),
@@ -123,14 +145,22 @@ mod tests {
             .join("c")
             .join("settings.json");
         let settings = AppSettings {
+            agent_paths: Default::default(),
             custom_path: Some("/data".to_string()),
             language: None,
             proxy_url: None,
             theme: None,
         };
         let saved = save_settings_to_path(&path, &settings).unwrap();
-        assert_eq!(saved, settings);
-        assert!(path.exists());
+        assert_eq!(
+            saved
+                .agent_paths
+                .get(&crate::models::AgentId::Opencode)
+                .map(String::as_str),
+            Some("/data")
+        );
+        assert!(saved.custom_path.is_none());
+        assert_eq!(load_settings_from_path(&path).unwrap(), saved);
     }
 
     #[test]
@@ -146,6 +176,7 @@ mod tests {
         assert_eq!(loaded, AppSettings::default());
 
         let normalized = AppSettings {
+            agent_paths: Default::default(),
             custom_path: Some("".to_string()),
             language: Some("  ".to_string()),
             proxy_url: Some("\n".to_string()),
@@ -181,6 +212,7 @@ mod tests {
     #[test]
     fn serialization_uses_camel_case() {
         let settings = AppSettings {
+            agent_paths: Default::default(),
             custom_path: Some("/data".to_string()),
             language: Some("en".to_string()),
             proxy_url: Some("http://proxy:8080".to_string()),

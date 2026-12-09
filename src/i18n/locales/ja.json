@@ -1,4 +1,26 @@
 {
+  "agents": {
+    "observations": "観測数",
+    "samples": "標本数",
+    "agent": "エージェント",
+    "all": "すべてのエージェント",
+    "title": "エージェント別使用量",
+    "status": "ソース状態",
+    "ready": "準備完了",
+    "empty": "使用量なし",
+    "missing": "ソース未検出",
+    "partial": "一部読み取り失敗",
+    "raw": "生の値のみ",
+    "diagnostics": "読み取りエラー {{errors}} 件 · 除外 {{excluded}} 件",
+    "pathHint": "設定でローカルデータの場所を指定するか、対応エージェントでセッションを実行してください。",
+    "cost": "確認済み費用 (USD)",
+    "coverage": "標本数 / 観測数",
+    "unclassified": "未分類",
+    "formula": "キャッシュヒット率はキャッシュ読み取りを通常入力とキャッシュ読み取りの合計で割った値です。",
+    "rawTitle": "agy の生カウンター · トークン合計から除外",
+    "input": "入力",
+    "filter": "フィルター"
+  },
   "app": {
     "loadingSource": "データソースを読み込み中…",
     "sourceSqlite": "SQLite",

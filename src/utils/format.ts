@@ -19,6 +19,16 @@ export function formatExactNumber(value: number): string {
   return value.toLocaleString();
 }
 
+/** Display a known subtotal when some of the observations lack this measure. */
+export function formatMeasured(
+  value: number,
+  partial: boolean,
+  format = formatExactNumber,
+): string {
+  if (!partial) return format(value);
+  return value ? "≥" + format(value) : "—";
+}
+
 export function formatPercent(value: number, digits = 1): string {
   return `${value.toFixed(digits)}%`;
 }
@@ -63,5 +73,8 @@ export function computeDateRange(
   const endDate = new Date();
   const startDate = new Date();
   startDate.setDate(endDate.getDate() - (days - 1));
-  return { startDate: formatLocalDate(startDate), endDate: formatLocalDate(endDate) };
+  return {
+    startDate: formatLocalDate(startDate),
+    endDate: formatLocalDate(endDate),
+  };
 }

@@ -13,14 +13,42 @@ import { useTranslation } from "react-i18next";
 import type { DailyStats } from "../types/analytics";
 import { formatCompactNumber, formatExactNumber } from "../utils/format";
 
-const STACKS: Array<{ key: keyof DailyStats; labelKey: string; color: string }> =
-  [
-    { key: "uncachedInput", labelKey: "tokenUsageChart.uncachedInput", color: "var(--chart-blue)" },
-    { key: "cacheRead", labelKey: "tokenUsageChart.cacheRead", color: "var(--chart-green)" },
-    { key: "cacheWrite", labelKey: "tokenUsageChart.cacheWrite", color: "var(--chart-amber)" },
-    { key: "output", labelKey: "tokenUsageChart.output", color: "var(--chart-purple)" },
-    { key: "reasoning", labelKey: "tokenUsageChart.reasoning", color: "var(--chart-pink)" },
-  ];
+const STACKS: Array<{
+  key: keyof DailyStats;
+  labelKey: string;
+  color: string;
+}> = [
+  {
+    key: "uncachedInput",
+    labelKey: "tokenUsageChart.uncachedInput",
+    color: "var(--chart-blue)",
+  },
+  {
+    key: "cacheRead",
+    labelKey: "tokenUsageChart.cacheRead",
+    color: "var(--chart-green)",
+  },
+  {
+    key: "cacheWrite",
+    labelKey: "tokenUsageChart.cacheWrite",
+    color: "var(--chart-amber)",
+  },
+  {
+    key: "output",
+    labelKey: "tokenUsageChart.output",
+    color: "var(--chart-purple)",
+  },
+  {
+    key: "unclassified",
+    labelKey: "agents.unclassified",
+    color: "var(--color-slate-400)",
+  },
+  {
+    key: "reasoning",
+    labelKey: "tokenUsageChart.reasoning",
+    color: "var(--chart-pink)",
+  },
+];
 
 function UsageTooltip(props: Partial<TooltipContentProps<number, string>>) {
   const { t } = useTranslation();
@@ -71,7 +99,10 @@ export default function TokenUsageChart({ daily }: { daily: DailyStats[] }) {
       </h2>
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={daily} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+          <BarChart
+            data={daily}
+            margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
+          >
             <CartesianGrid stroke="var(--color-slate-800)" vertical={false} />
             <XAxis
               dataKey="date"
@@ -83,9 +114,18 @@ export default function TokenUsageChart({ daily }: { daily: DailyStats[] }) {
               stroke="var(--color-slate-700)"
               tickFormatter={(v: number) => formatCompactNumber(v)}
             />
-            <Tooltip content={<UsageTooltip />} cursor={{ fill: "var(--chart-cursor)" }} />
-            <Legend wrapperStyle={{ fontSize: 12, color: "var(--color-slate-400)" }} />
-            {STACKS.map((stack) => (
+            <Tooltip
+              content={<UsageTooltip />}
+              cursor={{ fill: "var(--chart-cursor)" }}
+            />
+            <Legend
+              wrapperStyle={{ fontSize: 12, color: "var(--color-slate-400)" }}
+            />
+            {STACKS.filter(
+              (stack) =>
+                stack.key !== "unclassified" ||
+                daily.some((d) => d.unclassified > 0),
+            ).map((stack) => (
               <Bar
                 key={stack.key}
                 dataKey={stack.key}

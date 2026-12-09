@@ -10,19 +10,44 @@ pub mod settings;
 use tauri::WindowEvent;
 
 #[tauri::command]
-fn get_analytics(
+async fn get_analytics(
     app: tauri::AppHandle,
     filter: models::AnalyticsFilter,
     custom_path: Option<String>,
+    refresh_key: Option<u64>,
 ) -> Result<models::AnalyticsReport, String> {
-    // Explicit argument wins; otherwise fall back to the saved setting.
-    let effective_custom_path = match custom_path {
-        Some(path) if !path.trim().is_empty() => Some(path.trim().to_string()),
-        _ => settings::load_settings(&app)
-            .ok()
-            .and_then(|saved| saved.custom_path),
-    };
-    parser::load_analytics(effective_custom_path.as_deref(), &filter)
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut settings = settings::load_settings(&app).unwrap_or_default();
+        if let Some(path) = custom_path.filter(|p| !p.trim().is_empty()) {
+            settings.agent_paths.insert(models::AgentId::Opencode, path);
+        }
+        struct CachedUsage {
+            settings: settings::AppSettings,
+            refresh_key: Option<u64>,
+            usage: parser::LocalUsage,
+        }
+        static CACHE: std::sync::Mutex<Option<CachedUsage>> = std::sync::Mutex::new(None);
+        let mut cache = CACHE.lock().map_err(|_| "Analytics reader unavailable")?;
+        if let Some(c) = cache.as_ref() {
+            if refresh_key.is_some()
+                && c.refresh_key == refresh_key
+                && c.settings.custom_path == settings.custom_path
+                && c.settings.agent_paths == settings.agent_paths
+            {
+                return Ok(c.usage.report(&filter));
+            }
+        }
+        let usage = parser::read_sources(&settings);
+        let report = usage.report(&filter);
+        *cache = Some(CachedUsage {
+            settings,
+            refresh_key,
+            usage,
+        });
+        Ok(report)
+    })
+    .await
+    .map_err(|_| "Analytics reader failed".to_owned())?
 }
 
 #[tauri::command]

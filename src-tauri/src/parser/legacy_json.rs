@@ -6,32 +6,12 @@ use crate::models::MessageRecord;
 
 use super::parse_message_value;
 
-/// Recursively collect every `.json` file under `dir`.
-fn collect_json_files(dir: &Path, files: &mut Vec<std::path::PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let Ok(file_type) = entry.file_type() else {
-            continue;
-        };
-        if file_type.is_dir() {
-            collect_json_files(&path, files);
-        } else if file_type.is_file() && path.extension().is_some_and(|ext| ext == "json") {
-            files.push(path);
-        }
-    }
-}
-
 /// Parse assistant message records from a legacy OpenCode data directory.
 ///
 /// Scans `<data_dir>/storage/message/` recursively for `.json` files.
 /// Each file holds either a single message object or an array of message
 /// objects. Malformed files produce warnings but never abort the scan.
-pub(crate) fn parse_legacy_dir(
-    data_dir: &Path,
-) -> Result<(Vec<MessageRecord>, Vec<String>), String> {
+pub(crate) fn parse_legacy_dir(data_dir: &Path) -> Result<(Vec<MessageRecord>, u64), String> {
     let message_dir = data_dir.join("storage").join("message");
     if !message_dir.is_dir() {
         return Err(format!(
@@ -40,15 +20,16 @@ pub(crate) fn parse_legacy_dir(
         ));
     }
 
-    let mut files = Vec::new();
-    collect_json_files(&message_dir, &mut files);
-    files.sort();
+    let mut scan = super::logs::Scan::default();
+    let files = super::logs::files(&message_dir, &mut scan, true);
 
     let mut records = Vec::new();
-    let mut warnings = Vec::new();
     let mut malformed_files = 0usize;
 
-    for file in &files {
+    for file in files
+        .iter()
+        .filter(|p| p.extension().is_some_and(|e| e == "json"))
+    {
         let Ok(content) = std::fs::read_to_string(file) else {
             malformed_files += 1;
             continue;
@@ -78,13 +59,7 @@ pub(crate) fn parse_legacy_dir(
         }
     }
 
-    if malformed_files > 0 {
-        warnings.push(format!(
-            "Skipped {malformed_files} malformed entry/entries in legacy JSON storage."
-        ));
-    }
-
-    Ok((records, warnings))
+    Ok((records, scan.errors + malformed_files as u64))
 }
 #[cfg(test)]
 pub(crate) fn write_mock_legacy_dir_for_test(data_dir: &Path) {
@@ -135,7 +110,7 @@ mod tests {
         let data_dir = dir.path().join("data");
         write_mock_legacy_dir_for_test(&data_dir);
 
-        let (records, warnings) = parse_legacy_dir(&data_dir).unwrap();
+        let (records, errors) = parse_legacy_dir(&data_dir).unwrap();
         assert_eq!(records.len(), 2, "user message and scalar must be skipped");
 
         let anthropic = records
@@ -155,8 +130,7 @@ mod tests {
 
         // bad.json is malformed and the scalar 42 in b.json is not a
         // message; notes.txt is not scanned at all.
-        assert_eq!(warnings.len(), 1);
-        assert!(warnings[0].contains("Skipped 2"));
+        assert_eq!(errors, 2);
     }
 
     #[test]
@@ -170,9 +144,9 @@ mod tests {
     fn empty_storage_dir_yields_no_records() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(dir.path().join("storage").join("message")).unwrap();
-        let (records, warnings) = parse_legacy_dir(dir.path()).unwrap();
+        let (records, errors) = parse_legacy_dir(dir.path()).unwrap();
         assert!(records.is_empty());
-        assert!(warnings.is_empty());
+        assert_eq!(errors, 0);
     }
 
     #[cfg(unix)]
@@ -197,10 +171,9 @@ mod tests {
         });
         std::fs::write(message_dir.join("ok.json"), ok.to_string()).unwrap();
 
-        let (records, warnings) = parse_legacy_dir(dir.path()).unwrap();
+        let (records, errors) = parse_legacy_dir(dir.path()).unwrap();
         assert_eq!(records.len(), 1);
-        assert_eq!(warnings.len(), 1);
-        assert!(warnings[0].contains("Skipped 1"));
+        assert_eq!(errors, 1);
 
         // Restore permissions so tempfile can clean up.
         std::fs::set_permissions(&unreadable, std::fs::Permissions::from_mode(0o644)).unwrap();

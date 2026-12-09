@@ -30,10 +30,70 @@ impl DataSourceInfo {
     }
 }
 
+#[derive(Debug, Default, Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AgentId {
+    #[default]
+    Opencode,
+    Codex,
+    Claude,
+    Agy,
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RawUsage {
+    pub date: String,
+    pub model_id: String,
+    pub input: Option<u64>,
+    pub output: Option<u64>,
+    pub cache_read: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentSource {
+    pub agent_id: AgentId,
+    pub status: SourceStatus,
+    pub errors: u64,
+    pub excluded: u64,
+}
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SourceStatus {
+    Ready,
+    Empty,
+    Missing,
+    Partial,
+    Raw,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentStats {
+    pub agent_id: AgentId,
+    pub total_tokens: u64,
+    pub requests: u64,
+    pub observations: u64,
+    pub cache_hit_rate: Option<f64>,
+    pub avg_tps: Option<f64>,
+    pub median_ttft_ms: Option<f64>,
+    pub cache_samples: u64,
+    pub cost_samples: u64,
+    pub known_cost: f64,
+    pub tps_samples: u64,
+    pub ttft_samples: u64,
+}
+
 /// Per-message record parsed from SQLite or legacy JSON storage.
 /// Internal to the crate; not part of the IPC surface.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub(crate) struct MessageRecord {
+    pub agent_id: AgentId,
+    pub request_known: bool,
+    pub cost_known: bool,
+    pub cache_known: bool,
+    pub unclassified: u64,
     pub date: String,
     pub provider_id: String,
     pub model_id: String,
@@ -71,13 +131,17 @@ pub struct DailyStats {
     pub output: u64,
     pub reasoning: u64,
     pub total_tokens: u64,
+    pub unclassified: u64,
+    pub cache_denominator: u64,
+    pub cache_numerator: u64,
     /// Tokens the model actually processed: excludes cache-read tokens
     /// reused from the KV cache (`uncached_input + cache_write + output + reasoning`).
     pub processed_tokens: u64,
     pub total_prompt_tokens: u64,
     pub cache_hit_rate: f64,
+    pub observations: u64,
     pub request_count: u64,
-    pub cost: f64,
+    pub cost: Option<f64>,
     pub avg_tps: Option<f64>,
     pub avg_ttft_ms: Option<f64>,
     /// Median (p50) time to first token in ms over the TTFT samples.
@@ -98,13 +162,17 @@ pub struct ModelStats {
     pub output: u64,
     pub reasoning: u64,
     pub total_tokens: u64,
+    pub unclassified: u64,
+    pub cache_denominator: u64,
+    pub cache_numerator: u64,
     /// Tokens the model actually processed: excludes cache-read tokens
     /// reused from the KV cache (`uncached_input + cache_write + output + reasoning`).
     pub processed_tokens: u64,
     pub total_prompt_tokens: u64,
     pub cache_hit_rate: f64,
+    pub observations: u64,
     pub request_count: u64,
-    pub cost: f64,
+    pub cost: Option<f64>,
     pub share_percent: f64,
     pub avg_tps: Option<f64>,
     pub avg_ttft_ms: Option<f64>,
@@ -118,6 +186,9 @@ pub struct ModelStats {
 #[serde(rename_all = "camelCase")]
 pub struct AnalyticsSummary {
     pub total_tokens: u64,
+    pub unclassified: u64,
+    pub cache_denominator: u64,
+    pub cache_numerator: u64,
     /// Tokens the model actually processed: excludes cache-read tokens
     /// reused from the KV cache (`uncached_input + cache_write + output + reasoning`).
     pub processed_tokens: u64,
@@ -128,8 +199,9 @@ pub struct AnalyticsSummary {
     pub reasoning: u64,
     pub total_prompt_tokens: u64,
     pub overall_cache_hit_rate: f64,
+    pub observations: u64,
     pub total_requests: u64,
-    pub total_cost: f64,
+    pub total_cost: Option<f64>,
     pub top_model: Option<String>,
     pub avg_tps: Option<f64>,
     pub avg_ttft_ms: Option<f64>,
@@ -143,6 +215,10 @@ pub struct AnalyticsSummary {
 #[serde(rename_all = "camelCase")]
 pub struct AnalyticsReport {
     pub source: DataSourceInfo,
+    pub filter: AnalyticsFilter,
+    pub sources: Vec<AgentSource>,
+    pub agents: Vec<AgentStats>,
+    pub raw_usage: Vec<RawUsage>,
     pub summary: AnalyticsSummary,
     pub daily: Vec<DailyStats>,
     pub models: Vec<ModelStats>,
@@ -153,6 +229,7 @@ pub struct AnalyticsReport {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AnalyticsFilter {
+    pub agent_id: Option<AgentId>,
     pub start_date: Option<String>,
     pub end_date: Option<String>,
     /// `provider/model` key; `None` means all models.
@@ -213,6 +290,12 @@ fn record_matches_filter(record: &MessageRecord, filter: &AnalyticsFilter) -> bo
 /// Accumulated token sums for one group (a date or a model).
 #[derive(Default)]
 struct GroupSums {
+    unclassified: u64,
+    observations: u64,
+    cache_samples: u64,
+    cost_samples: u64,
+    cache_numerator: u64,
+    cache_denominator: u64,
     uncached_input: u64,
     cache_read: u64,
     cache_write: u64,
@@ -239,7 +322,15 @@ impl GroupSums {
         self.cache_write += record.cache_write;
         self.output += record.output;
         self.reasoning += record.reasoning;
-        self.request_count += 1;
+        self.observations += 1;
+        self.request_count += u64::from(record.request_known);
+        self.unclassified += record.unclassified;
+        self.cost_samples += u64::from(record.cost_known);
+        if record.cache_known {
+            self.cache_samples += 1;
+            self.cache_numerator += record.cache_read;
+            self.cache_denominator += record.input + record.cache_read;
+        }
         self.cost += record.cost;
         if let (Some(gen_tokens), Some(duration_ms)) =
             (record.tps_gen_tokens, record.tps_duration_ms)
@@ -289,7 +380,12 @@ impl GroupSums {
     }
 
     fn total_tokens(&self) -> u64 {
-        self.uncached_input + self.cache_read + self.cache_write + self.output + self.reasoning
+        self.unclassified
+            + self.uncached_input
+            + self.cache_read
+            + self.cache_write
+            + self.output
+            + self.reasoning
     }
 
     fn processed_tokens(&self) -> u64 {
@@ -313,6 +409,7 @@ pub(crate) fn aggregate_records(
     // still offer every model seen in the data.
     let mut available: Vec<String> = records
         .iter()
+        .filter(|r| filter.agent_id.is_none_or(|id| id == r.agent_id))
         .map(|r| model_key(&r.provider_id, &r.model_id))
         .collect();
     available.sort();
@@ -320,11 +417,13 @@ pub(crate) fn aggregate_records(
 
     let filtered: Vec<&MessageRecord> = records
         .iter()
+        .filter(|r| filter.agent_id.is_none_or(|id| id == r.agent_id))
         .filter(|r| record_matches_filter(r, filter))
         .collect();
 
     let mut daily_map: std::collections::BTreeMap<&str, GroupSums> = Default::default();
     let mut model_map: std::collections::BTreeMap<(String, String), GroupSums> = Default::default();
+    let mut agent_map = std::collections::BTreeMap::<AgentId, GroupSums>::new();
     let mut overall = GroupSums::default();
     for record in &filtered {
         daily_map
@@ -335,6 +434,7 @@ pub(crate) fn aggregate_records(
             .entry((record.provider_id.clone(), record.model_id.clone()))
             .or_default()
             .add(record);
+        agent_map.entry(record.agent_id).or_default().add(record);
         overall.add(record);
     }
 
@@ -342,6 +442,9 @@ pub(crate) fn aggregate_records(
         .into_iter()
         .map(|(date, sums)| DailyStats {
             date: date.to_string(),
+            unclassified: sums.unclassified,
+            cache_denominator: sums.cache_denominator,
+            cache_numerator: sums.cache_numerator,
             uncached_input: sums.uncached_input,
             cache_read: sums.cache_read,
             cache_write: sums.cache_write,
@@ -350,9 +453,10 @@ pub(crate) fn aggregate_records(
             total_tokens: sums.total_tokens(),
             processed_tokens: sums.processed_tokens(),
             total_prompt_tokens: sums.total_prompt_tokens(),
-            cache_hit_rate: calculate_cache_hit_rate(sums.cache_read, sums.total_prompt_tokens()),
+            cache_hit_rate: calculate_cache_hit_rate(sums.cache_numerator, sums.cache_denominator),
+            observations: sums.observations,
             request_count: sums.request_count,
-            cost: sums.cost,
+            cost: (sums.cost_samples > 0).then_some(sums.cost),
             avg_tps: sums.avg_tps(),
             avg_ttft_ms: sums.avg_ttft_ms(),
             median_ttft_ms: sums.median_ttft_ms(),
@@ -376,6 +480,9 @@ pub(crate) fn aggregate_records(
                 provider_id,
                 model_id,
                 model_key: key,
+                unclassified: sums.unclassified,
+                cache_denominator: sums.cache_denominator,
+                cache_numerator: sums.cache_numerator,
                 uncached_input: sums.uncached_input,
                 cache_read: sums.cache_read,
                 cache_write: sums.cache_write,
@@ -385,11 +492,12 @@ pub(crate) fn aggregate_records(
                 processed_tokens: sums.processed_tokens(),
                 total_prompt_tokens: sums.total_prompt_tokens(),
                 cache_hit_rate: calculate_cache_hit_rate(
-                    sums.cache_read,
-                    sums.total_prompt_tokens(),
+                    sums.cache_numerator,
+                    sums.cache_denominator,
                 ),
+                observations: sums.observations,
                 request_count: sums.request_count,
-                cost: sums.cost,
+                cost: (sums.cost_samples > 0).then_some(sums.cost),
                 share_percent,
                 avg_tps: sums.avg_tps(),
                 avg_ttft_ms: sums.avg_ttft_ms(),
@@ -408,6 +516,9 @@ pub(crate) fn aggregate_records(
 
     let summary = AnalyticsSummary {
         total_tokens: overall.total_tokens(),
+        unclassified: overall.unclassified,
+        cache_denominator: overall.cache_denominator,
+        cache_numerator: overall.cache_numerator,
         processed_tokens: overall.processed_tokens(),
         uncached_input: overall.uncached_input,
         cache_read: overall.cache_read,
@@ -416,11 +527,12 @@ pub(crate) fn aggregate_records(
         reasoning: overall.reasoning,
         total_prompt_tokens: overall.total_prompt_tokens(),
         overall_cache_hit_rate: calculate_cache_hit_rate(
-            overall.cache_read,
-            overall.total_prompt_tokens(),
+            overall.cache_numerator,
+            overall.cache_denominator,
         ),
+        observations: overall.observations,
         total_requests: overall.request_count,
-        total_cost: overall.cost,
+        total_cost: (overall.cost_samples > 0).then_some(overall.cost),
         top_model: models.first().map(|m| m.model_key.clone()),
         avg_tps: overall.avg_tps(),
         avg_ttft_ms: overall.avg_ttft_ms(),
@@ -431,6 +543,27 @@ pub(crate) fn aggregate_records(
 
     AnalyticsReport {
         source,
+        filter: filter.clone(),
+        sources: vec![],
+        raw_usage: vec![],
+        agents: agent_map
+            .into_iter()
+            .map(|(agent_id, s)| AgentStats {
+                agent_id,
+                total_tokens: s.total_tokens(),
+                requests: s.request_count,
+                observations: s.observations,
+                cost_samples: s.cost_samples,
+                cache_hit_rate: (s.cache_denominator > 0)
+                    .then(|| calculate_cache_hit_rate(s.cache_numerator, s.cache_denominator)),
+                avg_tps: s.avg_tps(),
+                median_ttft_ms: s.median_ttft_ms(),
+                cache_samples: s.cache_samples,
+                known_cost: s.cost,
+                tps_samples: s.tps_count,
+                ttft_samples: s.ttft_samples.len() as u64,
+            })
+            .collect(),
         summary,
         daily,
         models,
@@ -459,6 +592,11 @@ mod tests {
         cost: f64,
     ) -> MessageRecord {
         MessageRecord {
+            agent_id: AgentId::Opencode,
+            request_known: true,
+            cache_known: true,
+            cost_known: true,
+            unclassified: 0,
             date: date.to_string(),
             provider_id: provider.to_string(),
             model_id: model.to_string(),
@@ -490,6 +628,11 @@ mod tests {
             _ => None,
         };
         MessageRecord {
+            agent_id: AgentId::Opencode,
+            request_known: true,
+            cache_known: true,
+            cost_known: true,
+            unclassified: 0,
             date: date.to_string(),
             provider_id: provider.to_string(),
             model_id: model.to_string(),
@@ -687,7 +830,7 @@ mod tests {
         assert_eq!(summary.total_prompt_tokens, 1800);
         assert_eq!(summary.total_tokens, 1900);
         assert!((summary.overall_cache_hit_rate - 800.0 / 18.0).abs() < 1e-9);
-        assert!((summary.total_cost - 0.5).abs() < 1e-9);
+        assert!((summary.total_cost.unwrap() - 0.5).abs() < 1e-9);
     }
 
     #[test]

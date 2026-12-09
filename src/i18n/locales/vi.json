@@ -1,4 +1,26 @@
 {
+  "agents": {
+    "observations": "Số quan sát",
+    "samples": "Số mẫu",
+    "agent": "Tác nhân",
+    "all": "Tất cả tác nhân",
+    "title": "Mức sử dụng theo tác nhân",
+    "status": "Trạng thái nguồn",
+    "ready": "Sẵn sàng",
+    "empty": "Chưa có mức sử dụng",
+    "missing": "Không tìm thấy nguồn",
+    "partial": "Lỗi đọc một phần",
+    "raw": "Chỉ có số liệu thô",
+    "diagnostics": "{{errors}} lỗi đọc · bỏ qua {{excluded}} mục",
+    "pathHint": "Chọn thư mục dữ liệu trong Cài đặt hoặc chạy một phiên với tác nhân được hỗ trợ.",
+    "cost": "Chi phí đã biết (USD)",
+    "coverage": "Số mẫu / số quan sát",
+    "unclassified": "Chưa phân loại",
+    "formula": "Tỷ lệ trúng bộ nhớ đệm bằng lượng đọc đệm chia cho tổng đầu vào chưa lưu đệm và lượng đọc đệm.",
+    "rawTitle": "Bộ đếm thô agy · loại khỏi tổng token",
+    "input": "Đầu vào",
+    "filter": "Bộ lọc"
+  },
   "app": {
     "loadingSource": "Đang tải nguồn dữ liệu…",
     "sourceSqlite": "SQLite",

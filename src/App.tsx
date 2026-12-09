@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
@@ -26,9 +32,12 @@ import type {
   AnalyticsReport,
   AppSettings,
   DateRangePreset,
-  DataSourceInfo,
+  AgentId,
+  AgentPaths,
   Theme,
 } from "./types/analytics";
+import AgentBreakdown from "./components/AgentBreakdown";
+import { agentNames } from "./types/analytics";
 import { computeDateRange, formatLocalDate } from "./utils/format";
 
 const RANGE_PRESETS: Array<{ id: DateRangePreset; labelKey: string }> = [
@@ -57,54 +66,14 @@ const DATE_INPUT_CLASS =
 const ICON_BUTTON_CLASS =
   "rounded-lg border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50";
 
-function SourceBadge({ source }: { source: DataSourceInfo | null }) {
-  const { t } = useTranslation();
-  if (!source) {
-    return (
-      <span className="flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-3 py-1 text-xs text-slate-500">
-        <Icon name="database_off" size={14} />
-        {t("app.loadingSource")}
-      </span>
-    );
-  }
-  if (source.kind === "sqlite") {
-    return (
-      <span className="flex min-w-0 items-center gap-1.5 rounded-full border border-emerald-800 bg-emerald-950/60 px-3 py-1 text-xs text-emerald-300">
-        <Icon name="database" size={14} className="shrink-0" />
-        <span className="shrink-0 font-medium">{t("app.sourceSqlite")}</span>
-        {source.path && (
-          <span className="max-w-64 truncate text-emerald-500/80" title={source.path}>
-            {source.path}
-          </span>
-        )}
-      </span>
-    );
-  }
-  if (source.kind === "legacyJson") {
-    return (
-      <span className="flex min-w-0 items-center gap-1.5 rounded-full border border-amber-800 bg-amber-950/60 px-3 py-1 text-xs text-amber-300">
-        <Icon name="folder_open" size={14} className="shrink-0" />
-        <span className="shrink-0 font-medium">{t("app.sourceLegacyJson")}</span>
-        {source.path && (
-          <span className="max-w-64 truncate text-amber-500/80" title={source.path}>
-            {source.path}
-          </span>
-        )}
-      </span>
-    );
-  }
-  return (
-    <span className="flex items-center gap-1.5 rounded-full border border-rose-900 bg-rose-950/60 px-3 py-1 text-xs text-rose-300">
-      <Icon name="database_off" size={14} />
-      <span className="font-medium">{t("app.noDataSource")}</span>
-    </span>
-  );
-}
-
 function LoadingSkeleton() {
   const { t } = useTranslation();
   return (
-    <div className="space-y-4" aria-busy="true" aria-label={t("state.loadingAnalytics")}>
+    <div
+      className="space-y-4"
+      aria-busy="true"
+      aria-label={t("state.loadingAnalytics")}
+    >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {Array.from({ length: 6 }, (_, i) => (
           <div
@@ -127,11 +96,9 @@ function NoDataSourceState({ onOpenSettings }: { onOpenSettings: () => void }) {
     <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-6 py-16 text-center">
       <Icon name="database_off" size={40} className="text-slate-600" />
       <p className="text-base font-medium text-slate-200">
-        {t("state.noSourceTitle")}
+        {t("agents.missing")}
       </p>
-      <p className="max-w-md text-sm text-slate-500">
-        {t("state.noSourceDescription")}
-      </p>
+      <p className="max-w-md text-sm text-slate-500">{t("agents.pathHint")}</p>
       <button
         type="button"
         onClick={onOpenSettings}
@@ -171,6 +138,7 @@ export default function App() {
     formatLocalDate(new Date()),
   );
   const [customEnd, setCustomEnd] = useState(() => formatLocalDate(new Date()));
+  const [selectedAgent, setSelectedAgent] = useState<AgentId | null>(null);
   const [selectedModel, setSelectedModel] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
@@ -180,9 +148,7 @@ export default function App() {
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus>("idle");
   const [availableUpdate, setAvailableUpdate] = useState<Update | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
-  const [downloadProgress, setDownloadProgress] = useState<number | null>(
-    null,
-  );
+  const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const theme = settings?.theme ?? "dark";
 
@@ -329,11 +295,12 @@ export default function App() {
     const filter: AnalyticsFilter = {
       startDate,
       endDate,
+      agentId: selectedAgent,
       modelKey: selectedModel || null,
     };
     invoke<AnalyticsReport>("get_analytics", {
       filter,
-      customPath: settings?.customPath ?? null,
+      refreshKey,
     })
       .then((r) => {
         if (!cancelled) {
@@ -358,7 +325,7 @@ export default function App() {
     customStart,
     customEnd,
     selectedModel,
-    settings?.customPath,
+    selectedAgent,
     refreshKey,
   ]);
 
@@ -414,6 +381,7 @@ export default function App() {
       await i18n.changeLanguage(normalized);
       const saved = await invoke<AppSettings>("save_settings", {
         settings: {
+          agentPaths: settings?.agentPaths,
           customPath: settings?.customPath ?? null,
           language: normalized,
           proxyUrl: settings?.proxyUrl ?? null,
@@ -433,10 +401,12 @@ export default function App() {
     customPath: string | null,
     proxyUrl: string | null,
     theme: Theme,
+    agentPaths: AgentPaths,
   ): Promise<void> {
     const saved = await invoke<AppSettings>("save_settings", {
       settings: {
-        customPath,
+        customPath: null,
+        agentPaths: { ...agentPaths, opencode: customPath ?? undefined },
         language: settings?.language ?? null,
         proxyUrl,
         theme,
@@ -449,9 +419,14 @@ export default function App() {
 
   const source = report?.source ?? null;
   const warnings = report?.warnings ?? [];
-  const noDataSource = report !== null && report.source.kind === "none";
+  const noDataSource =
+    report !== null && report.sources.every((s) => s.status === "missing");
   const hasRecords = (report?.daily.length ?? 0) > 0;
-  const canExport = !loading && !error && !noDataSource && hasRecords;
+  const canExport =
+    !loading &&
+    !error &&
+    !noDataSource &&
+    (hasRecords || (report?.rawUsage.length ?? 0) > 0);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -459,9 +434,6 @@ export default function App() {
         <div className="flex flex-wrap items-center gap-3">
           <Icon name="token" size={28} className="text-amber-400" filled />
           <h1 className="text-xl font-semibold tracking-tight">TokenTray</h1>
-          <div className="ml-auto min-w-0">
-            <SourceBadge source={source} />
-          </div>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -506,6 +478,28 @@ export default function App() {
           )}
 
           <label className="flex items-center gap-2">
+            <Icon name="apps" size={18} className="text-slate-500" />
+            <select
+              value={selectedAgent ?? ""}
+              className={SELECT_CLASS}
+              aria-label={t("agents.agent")}
+              onChange={(e) => {
+                const agent = report?.sources.find(
+                  (s) => s.agentId === e.target.value,
+                );
+                setSelectedAgent(agent?.agentId ?? null);
+                setSelectedModel("");
+              }}
+            >
+              <option value="">{t("agents.all")}</option>
+              {report?.sources.map((s) => (
+                <option key={s.agentId} value={s.agentId}>
+                  {agentNames[s.agentId]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2">
             <Icon name="filter_list" size={18} className="text-slate-500" />
             <select
               value={selectedModel}
@@ -526,7 +520,9 @@ export default function App() {
             <label className="flex items-center gap-2">
               <Icon name="translate" size={18} className="text-slate-500" />
               <select
-                value={normalizeLanguage(i18n.resolvedLanguage ?? i18n.language)}
+                value={normalizeLanguage(
+                  i18n.resolvedLanguage ?? i18n.language,
+                )}
                 onChange={(e) => void handleLanguageChange(e.target.value)}
                 aria-label={t("controls.language")}
                 className={SELECT_CLASS}
@@ -592,9 +588,7 @@ export default function App() {
         {error && (
           <div className="flex items-center gap-3 rounded-xl border border-rose-900 bg-rose-950/60 px-4 py-3 text-sm text-rose-300">
             <Icon name="warning" size={18} className="shrink-0" />
-            <span className="flex-1">
-              {t("state.loadFailed", { error })}
-            </span>
+            <span className="flex-1">{t("state.loadFailed", { error })}</span>
             <button
               type="button"
               onClick={refresh}
@@ -632,12 +626,15 @@ export default function App() {
           </div>
         )}
 
-        {loading && !report ? (
+        {report && !loading && !error && <AgentBreakdown report={report} />}
+        {loading ? (
           <LoadingSkeleton />
         ) : noDataSource ? (
           <NoDataSourceState onOpenSettings={() => setSettingsOpen(true)} />
         ) : report && !hasRecords ? (
-          <NoRecordsState />
+          report.rawUsage.length ? null : (
+            <NoRecordsState />
+          )
         ) : report ? (
           <>
             <KpiCards summary={report.summary} />
@@ -654,7 +651,10 @@ export default function App() {
       {settingsOpen && (
         <SettingsModal
           source={source}
-          customPath={settings?.customPath ?? null}
+          customPath={
+            settings?.agentPaths?.opencode ?? settings?.customPath ?? null
+          }
+          agentPaths={settings?.agentPaths ?? {}}
           proxyUrl={settings?.proxyUrl ?? null}
           theme={theme}
           onClose={() => setSettingsOpen(false)}

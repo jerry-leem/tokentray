@@ -1,4 +1,26 @@
 {
+  "agents": {
+    "observations": "Observations",
+    "samples": "Samples",
+    "agent": "Agent",
+    "all": "All agents",
+    "title": "Agent usage",
+    "status": "Source status",
+    "ready": "Ready",
+    "empty": "No usage",
+    "missing": "Source not found",
+    "partial": "Partially read",
+    "raw": "Raw counts only",
+    "diagnostics": "{{errors}} read errors · {{excluded}} excluded",
+    "pathHint": "Set the local data directories in Settings or record a session in a supported agent.",
+    "cost": "Known cost (USD)",
+    "coverage": "Samples / observations",
+    "unclassified": "Unclassified",
+    "formula": "Cache hit rate uses cache reads ÷ (uncached input + cache reads).",
+    "rawTitle": "agy raw counters · excluded from token totals",
+    "input": "Input",
+    "filter": "Filter"
+  },
   "app": {
     "loadingSource": "Loading source…",
     "sourceSqlite": "SQLite",

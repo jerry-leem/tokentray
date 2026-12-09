@@ -14,6 +14,7 @@ import {
   formatCompactNumber,
   formatExactNumber,
   formatPercent,
+  formatMeasured,
   formatTps,
   formatTtft,
 } from "../utils/format";
@@ -112,14 +113,30 @@ export default function ModelBreakdown({ models }: { models: ModelStats[] }) {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-700 text-left text-xs uppercase tracking-wide text-slate-500">
-              <th className="py-2 pr-3 font-medium">{t("modelBreakdown.model")}</th>
-              <th className="py-2 pr-3 font-medium">{t("modelBreakdown.share")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.processed")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.totalWithCache")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.requests")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.avgCacheHit")}</th>
-              <th className="py-2 pr-3 text-right font-medium">{t("modelBreakdown.avgTps")}</th>
-              <th className="py-2 text-right font-medium">{t("modelBreakdown.ttftP50")}</th>
+              <th className="py-2 pr-3 font-medium">
+                {t("modelBreakdown.model")}
+              </th>
+              <th className="py-2 pr-3 font-medium">
+                {t("modelBreakdown.share")}
+              </th>
+              <th className="py-2 pr-3 text-right font-medium">
+                {t("modelBreakdown.processed")}
+              </th>
+              <th className="py-2 pr-3 text-right font-medium">
+                {t("modelBreakdown.totalWithCache")}
+              </th>
+              <th className="py-2 pr-3 text-right font-medium">
+                {t("modelBreakdown.requests")}
+              </th>
+              <th className="py-2 pr-3 text-right font-medium">
+                {t("modelBreakdown.avgCacheHit")}
+              </th>
+              <th className="py-2 pr-3 text-right font-medium">
+                {t("modelBreakdown.avgTps")}
+              </th>
+              <th className="py-2 text-right font-medium">
+                {t("modelBreakdown.ttftP50")}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -142,16 +159,25 @@ export default function ModelBreakdown({ models }: { models: ModelStats[] }) {
                     <span className="h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-slate-800">
                       <span
                         className="block h-full rounded-full bg-sky-400"
-                        style={{ width: `${Math.min(100, model.sharePercent)}%` }}
+                        style={{
+                          width: `${Math.min(100, model.sharePercent)}%`,
+                        }}
                       />
                     </span>
                   </div>
                 </td>
                 <td
                   className="py-2 pr-3 text-right tabular-nums text-slate-300"
-                  title={formatExactNumber(model.processedTokens)}
+                  title={formatMeasured(
+                    model.processedTokens,
+                    model.unclassified > 0,
+                  )}
                 >
-                  {formatCompactNumber(model.processedTokens)}
+                  {formatMeasured(
+                    model.processedTokens,
+                    model.unclassified > 0,
+                    formatCompactNumber,
+                  )}
                 </td>
                 <td
                   className="py-2 pr-3 text-right tabular-nums text-slate-300"
@@ -160,10 +186,15 @@ export default function ModelBreakdown({ models }: { models: ModelStats[] }) {
                   {formatCompactNumber(model.totalTokens)}
                 </td>
                 <td className="py-2 pr-3 text-right tabular-nums text-slate-300">
-                  {formatExactNumber(model.requestCount)}
+                  {formatMeasured(
+                    model.requestCount,
+                    model.requestCount < model.observations,
+                  )}
                 </td>
                 <td className="py-2 pr-3 text-right tabular-nums text-slate-300">
-                  {formatPercent(model.cacheHitRate)}
+                  {model.cacheDenominator
+                    ? formatPercent(model.cacheHitRate)
+                    : "—"}
                 </td>
                 <td className="py-2 pr-3 text-right tabular-nums text-slate-300">
                   {formatTps(model.avgTps)}
