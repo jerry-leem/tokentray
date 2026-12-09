@@ -73,10 +73,24 @@ async fn get_changelog(app: tauri::AppHandle) -> Result<changelog::ChangelogResp
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let mut context = tauri::generate_context!();
+    if cfg!(target_os = "macos") {
+        if let Some(main) = context
+            .config_mut()
+            .app
+            .windows
+            .iter_mut()
+            .find(|w| w.label == "main")
+        {
+            main.visible = false;
+        }
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let saved = settings::load_settings(app.handle()).unwrap_or_default();
             app.set_theme(Some(saved.theme.unwrap_or(tauri::Theme::Dark)));
             tray::setup_tray(app.handle(), saved.language.as_deref().unwrap_or("en"))?;
@@ -100,6 +114,6 @@ pub fn run() {
             resolve_update_proxy,
             get_changelog
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
 }
