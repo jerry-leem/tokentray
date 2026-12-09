@@ -1,3 +1,4 @@
+mod excel;
 mod tray;
 
 pub mod changelog;
@@ -90,6 +91,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            excel::export_excel,
             get_analytics,
             get_settings,
             save_settings,

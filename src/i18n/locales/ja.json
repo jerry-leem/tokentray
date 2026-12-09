@@ -148,5 +148,18 @@
       "fixed": "修正",
       "removed": "削除"
     }
+  },
+  "excel": {
+    "button": "Excel にエクスポート",
+    "saving": "Excel ファイルを保存中…",
+    "saved": "Excel ファイルを保存しました",
+    "failed": "Excel ファイルを保存できませんでした: {{error}}",
+    "charts": "チャート",
+    "daily": "日別データ",
+    "models": "モデル",
+    "date": "日付",
+    "totalPrompt": "プロンプトトークン",
+    "tpsSamples": "TPS サンプル",
+    "ttftSamples": "TTFT サンプル"
   }
 }

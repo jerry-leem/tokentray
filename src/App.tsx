@@ -13,6 +13,7 @@ import i18n, {
 } from "./i18n";
 import CacheHitRateChart from "./components/CacheHitRateChart";
 import ChangelogModal from "./components/ChangelogModal";
+import ExcelExport from "./components/ExcelExport";
 import Icon from "./components/Icon";
 import KpiCards from "./components/KpiCards";
 import ModelBreakdown from "./components/ModelBreakdown";
@@ -441,6 +442,7 @@ export default function App() {
   const warnings = report?.warnings ?? [];
   const noDataSource = report !== null && report.source.kind === "none";
   const hasRecords = (report?.daily.length ?? 0) > 0;
+  const canExport = !loading && !error && !noDataSource && hasRecords;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -511,7 +513,7 @@ export default function App() {
             </select>
           </label>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2">
               <Icon name="translate" size={18} className="text-slate-500" />
               <select
@@ -527,6 +529,7 @@ export default function App() {
                 ))}
               </select>
             </label>
+            <ExcelExport report={canExport ? report : null} />
             <button
               type="button"
               onClick={refresh}

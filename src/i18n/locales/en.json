@@ -148,5 +148,18 @@
       "fixed": "Fixed",
       "removed": "Removed"
     }
+  },
+  "excel": {
+    "button": "Export to Excel",
+    "saving": "Saving Excel file…",
+    "saved": "Excel file saved",
+    "failed": "Could not save Excel file: {{error}}",
+    "charts": "Charts",
+    "daily": "Daily data",
+    "models": "Models",
+    "date": "Date",
+    "totalPrompt": "Prompt tokens",
+    "tpsSamples": "TPS samples",
+    "ttftSamples": "TTFT samples"
   }
 }

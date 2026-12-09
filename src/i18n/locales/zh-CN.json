@@ -148,5 +148,18 @@
       "fixed": "修复",
       "removed": "移除"
     }
+  },
+  "excel": {
+    "button": "导出到 Excel",
+    "saving": "正在保存 Excel 文件…",
+    "saved": "Excel 文件已保存",
+    "failed": "无法保存 Excel 文件：{{error}}",
+    "charts": "图表",
+    "daily": "每日数据",
+    "models": "模型",
+    "date": "日期",
+    "totalPrompt": "提示 Token",
+    "tpsSamples": "TPS 样本",
+    "ttftSamples": "TTFT 样本"
   }
 }

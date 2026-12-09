@@ -148,5 +148,18 @@
       "fixed": "수정",
       "removed": "삭제"
     }
+  },
+  "excel": {
+    "button": "Excel로 내보내기",
+    "saving": "Excel 파일 저장 중…",
+    "saved": "Excel 파일이 저장되었습니다",
+    "failed": "Excel 파일을 저장할 수 없습니다: {{error}}",
+    "charts": "차트",
+    "daily": "일별 데이터",
+    "models": "모델",
+    "date": "날짜",
+    "totalPrompt": "프롬프트 토큰",
+    "tpsSamples": "TPS 샘플",
+    "ttftSamples": "TTFT 샘플"
   }
 }

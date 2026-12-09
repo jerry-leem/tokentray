@@ -148,5 +148,18 @@
       "fixed": "Sửa lỗi",
       "removed": "Đã xóa"
     }
+  },
+  "excel": {
+    "button": "Xuất sang Excel",
+    "saving": "Đang lưu tệp Excel…",
+    "saved": "Đã lưu tệp Excel",
+    "failed": "Không thể lưu tệp Excel: {{error}}",
+    "charts": "Biểu đồ",
+    "daily": "Dữ liệu hằng ngày",
+    "models": "Mô hình",
+    "date": "Ngày",
+    "totalPrompt": "Token prompt",
+    "tpsSamples": "Mẫu TPS",
+    "ttftSamples": "Mẫu TTFT"
   }
 }
