@@ -96,6 +96,9 @@
     "ttftAvgTitle": "평균 TTFT: {{value}}"
   },
   "settings": {
+    "theme": "화면 모드",
+    "themeLight": "라이트",
+    "themeDark": "다크",
     "title": "설정",
     "close": "설정 닫기",
     "currentSource": "현재 데이터 소스",

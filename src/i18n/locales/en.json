@@ -96,6 +96,9 @@
     "ttftAvgTitle": "Avg TTFT: {{value}}"
   },
   "settings": {
+    "theme": "Appearance",
+    "themeLight": "Light",
+    "themeDark": "Dark",
     "title": "Settings",
     "close": "Close settings",
     "currentSource": "Current Data Source",

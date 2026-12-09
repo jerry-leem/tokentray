@@ -96,6 +96,9 @@
     "ttftAvgTitle": "TTFT trung bình: {{value}}"
   },
   "settings": {
+    "theme": "Giao diện",
+    "themeLight": "Sáng",
+    "themeDark": "Tối",
     "title": "Cài đặt",
     "close": "Đóng cài đặt",
     "currentSource": "Nguồn dữ liệu hiện tại",

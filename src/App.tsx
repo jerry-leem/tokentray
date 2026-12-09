@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { listen } from "@tauri-apps/api/event";
@@ -27,6 +27,7 @@ import type {
   AppSettings,
   DateRangePreset,
   DataSourceInfo,
+  Theme,
 } from "./types/analytics";
 import { computeDateRange, formatLocalDate } from "./utils/format";
 
@@ -52,7 +53,7 @@ function syncAppLanguage(stored: string | null | undefined): void {
 const SELECT_CLASS =
   "rounded-lg border border-slate-800 bg-slate-900 px-2 py-1.5 text-xs text-slate-200 focus:border-amber-400 focus:outline-none";
 const DATE_INPUT_CLASS =
-  "rounded-lg border border-slate-800 bg-slate-900 px-2 py-1 text-xs text-slate-200 [color-scheme:dark] focus:border-amber-400 focus:outline-none";
+  "rounded-lg border border-slate-800 bg-slate-900 px-2 py-1 text-xs text-slate-200 focus:border-amber-400 focus:outline-none";
 const ICON_BUTTON_CLASS =
   "rounded-lg border border-slate-800 bg-slate-900 p-2 text-slate-400 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-50";
 
@@ -183,6 +184,11 @@ export default function App() {
     null,
   );
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const theme = settings?.theme ?? "dark";
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   const checkForUpdates = useCallback(
     async (manual: boolean, proxyOverride?: string | null) => {
@@ -378,7 +384,7 @@ export default function App() {
         setSettings((prev) =>
           prev
             ? { ...prev, language: next }
-            : { customPath: null, language: next, proxyUrl: null },
+            : { customPath: null, language: next, proxyUrl: null, theme: null },
         );
       }),
     ])
@@ -411,6 +417,7 @@ export default function App() {
           customPath: settings?.customPath ?? null,
           language: normalized,
           proxyUrl: settings?.proxyUrl ?? null,
+          theme: settings?.theme ?? "dark",
         },
       });
       setSettings(saved);
@@ -425,12 +432,14 @@ export default function App() {
   async function handleSaveSettings(
     customPath: string | null,
     proxyUrl: string | null,
+    theme: Theme,
   ): Promise<void> {
     const saved = await invoke<AppSettings>("save_settings", {
       settings: {
         customPath,
         language: settings?.language ?? null,
         proxyUrl,
+        theme,
       },
     });
     setSettings(saved);
@@ -647,6 +656,7 @@ export default function App() {
           source={source}
           customPath={settings?.customPath ?? null}
           proxyUrl={settings?.proxyUrl ?? null}
+          theme={theme}
           onClose={() => setSettingsOpen(false)}
           onSave={handleSaveSettings}
           updateStatus={updateStatus}

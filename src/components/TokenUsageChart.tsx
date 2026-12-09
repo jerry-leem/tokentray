@@ -15,11 +15,11 @@ import { formatCompactNumber, formatExactNumber } from "../utils/format";
 
 const STACKS: Array<{ key: keyof DailyStats; labelKey: string; color: string }> =
   [
-    { key: "uncachedInput", labelKey: "tokenUsageChart.uncachedInput", color: "#38bdf8" },
-    { key: "cacheRead", labelKey: "tokenUsageChart.cacheRead", color: "#34d399" },
-    { key: "cacheWrite", labelKey: "tokenUsageChart.cacheWrite", color: "#f59e0b" },
-    { key: "output", labelKey: "tokenUsageChart.output", color: "#a78bfa" },
-    { key: "reasoning", labelKey: "tokenUsageChart.reasoning", color: "#f472b6" },
+    { key: "uncachedInput", labelKey: "tokenUsageChart.uncachedInput", color: "var(--chart-blue)" },
+    { key: "cacheRead", labelKey: "tokenUsageChart.cacheRead", color: "var(--chart-green)" },
+    { key: "cacheWrite", labelKey: "tokenUsageChart.cacheWrite", color: "var(--chart-amber)" },
+    { key: "output", labelKey: "tokenUsageChart.output", color: "var(--chart-purple)" },
+    { key: "reasoning", labelKey: "tokenUsageChart.reasoning", color: "var(--chart-pink)" },
   ];
 
 function UsageTooltip(props: Partial<TooltipContentProps<number, string>>) {
@@ -72,22 +72,19 @@ export default function TokenUsageChart({ daily }: { daily: DailyStats[] }) {
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={daily} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
-            <CartesianGrid stroke="#1e293b" vertical={false} />
+            <CartesianGrid stroke="var(--color-slate-800)" vertical={false} />
             <XAxis
               dataKey="date"
-              tick={{ fill: "#94a3b8", fontSize: 11 }}
-              stroke="#334155"
+              tick={{ fill: "var(--color-slate-400)", fontSize: 11 }}
+              stroke="var(--color-slate-700)"
             />
             <YAxis
-              tick={{ fill: "#94a3b8", fontSize: 11 }}
-              stroke="#334155"
+              tick={{ fill: "var(--color-slate-400)", fontSize: 11 }}
+              stroke="var(--color-slate-700)"
               tickFormatter={(v: number) => formatCompactNumber(v)}
             />
-            <Tooltip
-              content={<UsageTooltip />}
-              cursor={{ fill: "rgba(148, 163, 184, 0.08)" }}
-            />
-            <Legend wrapperStyle={{ fontSize: 12, color: "#94a3b8" }} />
+            <Tooltip content={<UsageTooltip />} cursor={{ fill: "var(--chart-cursor)" }} />
+            <Legend wrapperStyle={{ fontSize: 12, color: "var(--color-slate-400)" }} />
             {STACKS.map((stack) => (
               <Bar
                 key={stack.key}

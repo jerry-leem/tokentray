@@ -1,6 +1,6 @@
 [package]
 name = "tokentray"
-version = "0.1.3"
+version = "0.1.4"
 description = "TokenTray - OpenCode token usage system tray app"
 authors = ["TokenTray contributors"]
 edition = "2021"

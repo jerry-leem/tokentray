@@ -59,20 +59,20 @@ export default function CacheHitRateChart({ daily }: { daily: DailyStats[] }) {
           <AreaChart data={daily} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="hitRateFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#34d399" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="#34d399" stopOpacity={0.02} />
+                <stop offset="0%" stopColor="var(--chart-green)" stopOpacity={0.35} />
+                <stop offset="100%" stopColor="var(--chart-green)" stopOpacity={0.02} />
               </linearGradient>
             </defs>
-            <CartesianGrid stroke="#1e293b" vertical={false} />
+            <CartesianGrid stroke="var(--color-slate-800)" vertical={false} />
             <XAxis
               dataKey="date"
-              tick={{ fill: "#94a3b8", fontSize: 11 }}
-              stroke="#334155"
+              tick={{ fill: "var(--color-slate-400)", fontSize: 11 }}
+              stroke="var(--color-slate-700)"
             />
             <YAxis
               domain={[0, 100]}
-              tick={{ fill: "#94a3b8", fontSize: 11 }}
-              stroke="#334155"
+              tick={{ fill: "var(--color-slate-400)", fontSize: 11 }}
+              stroke="var(--color-slate-700)"
               tickFormatter={(v: number) => `${v}%`}
             />
             <Tooltip content={<HitRateTooltip />} />
@@ -80,7 +80,7 @@ export default function CacheHitRateChart({ daily }: { daily: DailyStats[] }) {
               type="monotone"
               dataKey="cacheHitRate"
               name={t("hitRateChart.hitRate")}
-              stroke="#34d399"
+              stroke="var(--chart-green)"
               strokeWidth={2}
               fill="url(#hitRateFill)"
             />

@@ -1,2 +1,58 @@
 @import "tailwindcss";
 @import "material-symbols/rounded.css";
+
+:root {
+  color-scheme: dark;
+  background: var(--color-slate-950);
+  --chart-blue: #38bdf8;
+  --chart-green: #34d399;
+  --chart-amber: #f59e0b;
+  --chart-purple: #a78bfa;
+  --chart-pink: #f472b6;
+  --chart-cursor: rgb(148 163 184 / 8%);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-slate-950: #f8fafc;
+  --color-slate-900: #fff;
+  --color-slate-800: #dce3eb;
+  --color-slate-700: #bcc8d6;
+  --color-slate-600: #627184;
+  --color-slate-500: #526277;
+  --color-slate-400: #475569;
+  --color-slate-300: #334155;
+  --color-slate-200: #1e293b;
+  --color-slate-100: #0f172a;
+
+  --color-amber-950: #fff4ce;
+  --color-amber-900: #f5d88e;
+  --color-amber-800: #d4b770;
+  --color-amber-500: #744009;
+  --color-amber-400: #855000;
+  --color-amber-300: #683c02;
+  --color-amber-200: #523001;
+  --color-emerald-950: #dcfce7;
+  --color-emerald-900: #bde9d6;
+  --color-emerald-800: #83c8aa;
+  --color-emerald-500: #07573e;
+  --color-emerald-400: #066747;
+  --color-emerald-300: #065f46;
+  --color-emerald-200: #064e3b;
+  --color-rose-950: #ffe4e6;
+  --color-rose-900: #f6bdc6;
+  --color-rose-800: #dd98a5;
+  --color-rose-500: #a01138;
+  --color-rose-400: #9f1239;
+  --color-rose-300: #881337;
+  --color-rose-200: #76112e;
+  --color-sky-400: #0369a1;
+  --color-sky-300: #075985;
+
+  --chart-blue: #0369a1;
+  --chart-green: #047857;
+  --chart-amber: #924d06;
+  --chart-purple: #6d28d9;
+  --chart-pink: #be185d;
+  --chart-cursor: rgb(71 85 105 / 10%);
+}

@@ -35,7 +35,9 @@ fn save_settings(
     app: tauri::AppHandle,
     settings: settings::AppSettings,
 ) -> Result<settings::AppSettings, String> {
-    settings::save_settings(&app, &settings)
+    let saved = settings::save_settings(&app, &settings)?;
+    app.set_theme(Some(saved.theme.unwrap_or(tauri::Theme::Dark)));
+    Ok(saved)
 }
 
 #[tauri::command]
@@ -75,10 +77,9 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
-            let initial_lang = settings::load_settings(app.handle())
-                .ok()
-                .and_then(|saved| saved.language);
-            tray::setup_tray(app.handle(), initial_lang.as_deref().unwrap_or("en"))?;
+            let saved = settings::load_settings(app.handle()).unwrap_or_default();
+            app.set_theme(Some(saved.theme.unwrap_or(tauri::Theme::Dark)));
+            tray::setup_tray(app.handle(), saved.language.as_deref().unwrap_or("en"))?;
             Ok(())
         })
         .on_window_event(|window, event| {

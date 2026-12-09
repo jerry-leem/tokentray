@@ -96,6 +96,9 @@
     "ttftAvgTitle": "平均 TTFT：{{value}}"
   },
   "settings": {
+    "theme": "外观模式",
+    "themeLight": "浅色",
+    "themeDark": "深色",
     "title": "设置",
     "close": "关闭设置",
     "currentSource": "当前数据源",

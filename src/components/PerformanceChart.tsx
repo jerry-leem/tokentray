@@ -88,31 +88,31 @@ export default function PerformanceChart({ daily }: { daily: DailyStats[] }) {
               data={daily}
               margin={{ top: 4, right: 8, left: 0, bottom: 0 }}
             >
-              <CartesianGrid stroke="#1e293b" vertical={false} />
+              <CartesianGrid stroke="var(--color-slate-800)" vertical={false} />
               <XAxis
                 dataKey="date"
-                tick={{ fill: "#94a3b8", fontSize: 11 }}
-                stroke="#334155"
+                tick={{ fill: "var(--color-slate-400)", fontSize: 11 }}
+                stroke="var(--color-slate-700)"
               />
               <YAxis
                 yAxisId="tps"
-                tick={{ fill: "#94a3b8", fontSize: 11 }}
-                stroke="#334155"
+                tick={{ fill: "var(--color-slate-400)", fontSize: 11 }}
+                stroke="var(--color-slate-700)"
               />
               <YAxis
                 yAxisId="ttft"
                 orientation="right"
-                tick={{ fill: "#94a3b8", fontSize: 11 }}
-                stroke="#334155"
+                tick={{ fill: "var(--color-slate-400)", fontSize: 11 }}
+                stroke="var(--color-slate-700)"
               />
               <Tooltip content={<PerfTooltip />} />
-              <Legend wrapperStyle={{ fontSize: 12, color: "#94a3b8" }} />
+              <Legend wrapperStyle={{ fontSize: 12, color: "var(--color-slate-400)" }} />
               <Line
                 yAxisId="tps"
                 type="monotone"
                 dataKey="avgTps"
                 name={t("perfChart.weightedTps")}
-                stroke="#38bdf8"
+                stroke="var(--chart-blue)"
                 strokeWidth={2}
                 dot={false}
                 connectNulls={false}
@@ -122,7 +122,7 @@ export default function PerformanceChart({ daily }: { daily: DailyStats[] }) {
                 type="monotone"
                 dataKey="medianTtftMs"
                 name={t("perfChart.medianTtft")}
-                stroke="#f59e0b"
+                stroke="var(--chart-amber)"
                 strokeWidth={2}
                 dot={false}
                 connectNulls={false}

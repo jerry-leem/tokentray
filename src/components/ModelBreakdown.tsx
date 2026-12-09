@@ -18,7 +18,7 @@ import {
   formatTtft,
 } from "../utils/format";
 
-const BAR_COLOR = "#38bdf8";
+const BAR_COLOR = "var(--chart-blue)";
 
 function truncateKey(key: string, max = 26): string {
   return key.length > max ? `${key.slice(0, max - 1)}…` : key;
@@ -78,25 +78,25 @@ export default function ModelBreakdown({ models }: { models: ModelStats[] }) {
             layout="vertical"
             margin={{ top: 4, right: 16, left: 8, bottom: 4 }}
           >
-            <CartesianGrid stroke="#1e293b" horizontal={false} />
+            <CartesianGrid stroke="var(--color-slate-800)" horizontal={false} />
             <XAxis
               type="number"
               domain={[0, 100]}
-              tick={{ fill: "#94a3b8", fontSize: 11 }}
-              stroke="#334155"
+              tick={{ fill: "var(--color-slate-400)", fontSize: 11 }}
+              stroke="var(--color-slate-700)"
               tickFormatter={(v: number) => `${v}%`}
             />
             <YAxis
               type="category"
               dataKey="modelKey"
               width={170}
-              tick={{ fill: "#94a3b8", fontSize: 11 }}
-              stroke="#334155"
+              tick={{ fill: "var(--color-slate-400)", fontSize: 11 }}
+              stroke="var(--color-slate-700)"
               tickFormatter={(v: string) => truncateKey(v)}
             />
             <Tooltip
               content={<ModelBarTooltip />}
-              cursor={{ fill: "rgba(148, 163, 184, 0.08)" }}
+              cursor={{ fill: "var(--chart-cursor)" }}
             />
             <Bar
               dataKey="sharePercent"

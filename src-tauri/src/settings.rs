@@ -15,6 +15,8 @@ pub struct AppSettings {
     pub language: Option<String>,
     #[serde(default)]
     pub proxy_url: Option<String>,
+    #[serde(default)]
+    pub theme: Option<tauri::Theme>,
 }
 
 /// Trim string options and treat empty/whitespace-only values as `None`.
@@ -32,6 +34,7 @@ impl AppSettings {
             custom_path: normalize_option(self.custom_path),
             language: normalize_option(self.language),
             proxy_url: normalize_option(self.proxy_url),
+            theme: self.theme,
         }
     }
 }
@@ -102,6 +105,7 @@ mod tests {
             custom_path: Some("/Users/dev/.opencode".to_string()),
             language: Some("ko".to_string()),
             proxy_url: Some("http://proxy.corp.local:8080".to_string()),
+            theme: Some(tauri::Theme::Light),
         };
         let saved = save_settings_to_path(&path, &original).unwrap();
         assert_eq!(saved, original);
@@ -122,6 +126,7 @@ mod tests {
             custom_path: Some("/data".to_string()),
             language: None,
             proxy_url: None,
+            theme: None,
         };
         let saved = save_settings_to_path(&path, &settings).unwrap();
         assert_eq!(saved, settings);
@@ -144,6 +149,7 @@ mod tests {
             custom_path: Some("".to_string()),
             language: Some("  ".to_string()),
             proxy_url: Some("\n".to_string()),
+            theme: None,
         }
         .normalized();
         assert_eq!(normalized, AppSettings::default());
@@ -178,11 +184,13 @@ mod tests {
             custom_path: Some("/data".to_string()),
             language: Some("en".to_string()),
             proxy_url: Some("http://proxy:8080".to_string()),
+            theme: Some(tauri::Theme::Dark),
         };
         let json = serde_json::to_string(&settings).unwrap();
         assert!(json.contains("\"customPath\""));
         assert!(json.contains("\"language\""));
         assert!(json.contains("\"proxyUrl\""));
+        assert_eq!(serde_json::to_value(&settings).unwrap()["theme"], "dark");
         assert!(!json.contains("custom_path"));
         assert!(!json.contains("proxy_url"));
 
@@ -192,5 +200,6 @@ mod tests {
         assert_eq!(parsed.custom_path.as_deref(), Some("/x"));
         assert_eq!(parsed.language.as_deref(), Some("ko"));
         assert_eq!(parsed.proxy_url, None);
+        assert_eq!(parsed.theme, None);
     }
 }

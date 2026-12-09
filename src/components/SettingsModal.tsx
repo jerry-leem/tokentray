@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { Trans, useTranslation } from "react-i18next";
-import type { DataSourceInfo } from "../types/analytics";
+import type { DataSourceInfo, Theme } from "../types/analytics";
 import Icon from "./Icon";
 import type { UpdateStatus } from "./UpdateBanner";
 
@@ -9,9 +9,9 @@ interface SettingsModalProps {
   source: DataSourceInfo | null;
   customPath: string | null;
   proxyUrl: string | null;
+  theme: Theme;
   onClose: () => void;
-  /** Saves the new custom path and proxy URL (or `null` for default) and refreshes data. */
-  onSave: (customPath: string | null, proxyUrl: string | null) => Promise<void>;
+  onSave: (customPath: string | null, proxyUrl: string | null, theme: Theme) => Promise<void>;
   updateStatus: UpdateStatus;
   availableVersion: string | null;
   updateError: string | null;
@@ -30,6 +30,7 @@ export default function SettingsModal({
   source,
   customPath,
   proxyUrl,
+  theme,
   onClose,
   onSave,
   updateStatus,
@@ -41,6 +42,7 @@ export default function SettingsModal({
   const { t } = useTranslation();
   const [value, setValue] = useState(customPath ?? "");
   const [proxyValue, setProxyValue] = useState(proxyUrl ?? "");
+  const [selectedTheme, setSelectedTheme] = useState(theme);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [appVersion, setAppVersion] = useState("0.1.0");
@@ -68,11 +70,11 @@ export default function SettingsModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, saving]);
 
-  async function handleSave(path: string | null, proxy: string | null) {
+  async function handleSave(path: string | null, proxy: string | null, nextTheme: Theme) {
     setSaving(true);
     setError(null);
     try {
-      await onSave(path, proxy);
+      await onSave(path, proxy, nextTheme);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setSaving(false);
@@ -90,7 +92,7 @@ export default function SettingsModal({
         role="dialog"
         aria-modal="true"
         aria-label={t("settings.title")}
-        className="w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
+        className="max-h-full w-full max-w-lg overflow-y-auto rounded-xl border border-slate-800 bg-slate-900 p-6 shadow-2xl"
       >
         <div className="mb-4 flex items-center gap-2">
           <Icon name="settings" size={20} className="text-amber-400" />
@@ -107,6 +109,19 @@ export default function SettingsModal({
             <Icon name="close" size={18} />
           </button>
         </div>
+
+        <label className="mb-4 flex items-center justify-between gap-3 text-sm font-medium text-slate-300">
+          {t("settings.theme")}
+          <select
+            value={selectedTheme}
+            onChange={(e) => setSelectedTheme(e.target.value === "light" ? "light" : "dark")}
+            disabled={saving}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-amber-400 focus:outline-none"
+          >
+            <option value="light">{t("settings.themeLight")}</option>
+            <option value="dark">{t("settings.themeDark")}</option>
+          </select>
+        </label>
 
         <section className="mb-5 rounded-lg border border-slate-800 bg-slate-950 p-3 text-sm">
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">
@@ -254,7 +269,8 @@ export default function SettingsModal({
             onClick={() => {
               setValue("");
               setProxyValue("");
-              void handleSave(null, null);
+              setSelectedTheme("dark");
+              void handleSave(null, null, "dark");
             }}
             disabled={saving}
             className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:opacity-50"
@@ -274,7 +290,7 @@ export default function SettingsModal({
             <button
               type="button"
               onClick={() =>
-                void handleSave(value.trim() || null, proxyValue.trim() || null)
+                void handleSave(value.trim() || null, proxyValue.trim() || null, selectedTheme)
               }
               disabled={saving}
               className="flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-amber-300 disabled:opacity-50"
