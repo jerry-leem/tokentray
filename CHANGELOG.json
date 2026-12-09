@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.1.3",
+      "date": "2026-12-09",
+      "summary": {
+        "ko": "대시보드 엑셀 내보내기와 앱 내 업데이트 기록 조회 기능 추가",
+        "en": "Added Excel export for the dashboard and an in-app update history viewer"
+      },
+      "changes": [
+        {
+          "type": "added",
+          "ko": "대시보드 차트와 표를 엑셀 파일(.xlsx)로 내보내기 기능 추가",
+          "en": "Added Excel (.xlsx) export for dashboard charts and tables"
+        },
+        {
+          "type": "added",
+          "ko": "앱 내 업데이트 기록 조회 기능 및 릴리즈 노트 연동 추가",
+          "en": "Added an in-app update history viewer with release notes integration"
+        }
+      ]
+    },
+    {
       "version": "0.1.2",
       "date": "2026-12-08",
       "summary": {
