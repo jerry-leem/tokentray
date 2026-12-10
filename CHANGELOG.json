@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.1.6",
+      "date": "2026-12-10",
+      "summary": {
+        "ko": "Antigravity 로그를 정규화해 대시보드와 차트 집계에 포함",
+        "en": "Include normalized Antigravity usage in dashboard totals and charts"
+      },
+      "changes": [
+        {
+          "type": "fixed",
+          "ko": "Antigravity 대화 로그의 입력·캐시 읽기·출력 토큰을 정규화해 총 토큰, 요청 수, 캐시 적중률, 일별 차트와 모델별 사용량에 정상 집계되도록 수정했습니다.",
+          "en": "Normalized Antigravity transcript input, cache-read and output tokens so they appear in total tokens, request counts, cache hit rate, daily charts and model breakdowns."
+        },
+        {
+          "type": "changed",
+          "ko": "Antigravity 경로에 brain 상위 폴더를 지정해도 자동으로 로그를 찾고, 대화 로그 파일만 직접 읽어 탐색 안정성을 높였습니다.",
+          "en": "Automatically resolves the brain subdirectory when the parent Antigravity folder is configured, and reads conversation transcript files directly for more reliable scanning."
+        }
+      ]
+    },
+    {
       "version": "0.1.5",
       "date": "2026-12-10",
       "summary": {
