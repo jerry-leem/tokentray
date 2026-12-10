@@ -28,7 +28,7 @@
 | OpenCode    | 기존의 일반 입력, 캐시 읽기, 캐시 쓰기, 출력, 추론을 그대로 쓴다. 다섯 항목의 합이 총량이고 여기서 캐시 읽기를 빼면 처리 토큰이다.                                                                                                |
 | Codex       | 표준 OpenAI 사용량에서는 입력에 캐시 읽기가, 출력에 추론이 포함된다. 예를 들어 입력 120(캐시 20), 출력 30(추론 10)이면 합계는 150이다. 쓰기 또는 추론의 포함 방식이 다른 로그는 버전·플래그와 원본 합계로 검증한 경우만 분리한다. |
 | Claude Code | 입력·캐시 읽기·캐시 생성은 서로 별개다. 입력 40, 읽기 60, 생성 10, 출력 15면 합계는 125다. 캐시 생성 TTL별 세부값은 생성 합계에 다시 더하지 않는다. 출력의 추론 상세가 없으면 출력 총량만 쓴다.                                   |
-| agy         | 로컬 표본에 캐시 읽기가 입력보다 큰 단계가 있었다. 지원할 버전에서 입력이 비캐시 입력인지, 단계별 값인지 알려진 호출과 대조한다. 의미가 확인된 조합만 공통 합계에 넣고, 그전에는 원본 카운터를 agy 상세에만 표시한다.             |
+| agy         | 단계별 호출 기록에서 `input_tokens`는 비캐시 입력, `cache_read_tokens`는 캐시 읽기, `output_tokens`는 출력이다. 세 항목의 합이 총량이며 OpenCode·Claude Code와 같은 기준으로 공통 합계와 차트에 포함한다.             |
 
 Codex와 Claude의 기준은 각 공급자의 사용량 정의를 따른다. [OpenAI 사용량 정의](https://developers.openai.com/api/docs/guides/agents-api/observability/) · [Claude 프롬프트 캐싱](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 

@@ -576,7 +576,7 @@ mod tests {
     }
 
     #[test]
-    fn agents_share_a_filter_and_keep_raw_counters_out_of_totals() {
+    fn agents_share_a_filter_and_include_normalized_agy_totals() {
         use crate::models::{AgentId, SourceStatus};
         use serde_json::json;
         let dir = tempfile::tempdir().unwrap();
@@ -619,15 +619,16 @@ mod tests {
         );
         let usage = read_sources(&settings);
         let report = usage.report(&Default::default());
-        assert_eq!(report.summary.total_tokens, 275);
-        assert_eq!(report.summary.total_requests, 2);
-        assert_eq!(report.summary.cache_read, 80);
-        assert_eq!(report.raw_usage.len(), 1);
+        assert_eq!(report.summary.total_tokens, 322);
+        assert_eq!(report.summary.total_requests, 3);
+        assert_eq!(report.summary.cache_read, 110);
+        assert!(report.raw_usage.is_empty());
         assert_eq!(report.sources[0].status, SourceStatus::Partial);
+        assert_eq!(report.sources[3].status, SourceStatus::Ready);
         for (id, tokens) in [
             (AgentId::Codex, 150),
             (AgentId::Claude, 125),
-            (AgentId::Agy, 0),
+            (AgentId::Agy, 47),
         ] {
             let scoped = usage.report(&AnalyticsFilter {
                 agent_id: Some(id),
@@ -635,7 +636,7 @@ mod tests {
             });
             assert_eq!(scoped.summary.total_tokens, tokens);
             assert_eq!(scoped.available_models.len(), 1);
-            assert_eq!(scoped.raw_usage.len(), usize::from(id == AgentId::Agy));
+            assert!(scoped.raw_usage.is_empty());
         }
     }
 
