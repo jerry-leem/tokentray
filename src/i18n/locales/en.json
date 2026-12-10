@@ -17,7 +17,7 @@
     "coverage": "Samples / observations",
     "unclassified": "Unclassified",
     "formula": "Cache hit rate uses cache reads ÷ (uncached input + cache reads).",
-    "rawTitle": "agy raw counters · excluded from token totals",
+    "rawTitle": "Antigravity raw counters · excluded from token totals",
     "input": "Input",
     "filter": "Filter"
   },
@@ -37,6 +37,8 @@
     "endDate": "End date"
   },
   "controls": {
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode",
     "modelFilter": "Model filter",
     "allModels": "All Models",
     "language": "Language",
@@ -118,9 +120,6 @@
     "ttftAvgTitle": "Avg TTFT: {{value}}"
   },
   "settings": {
-    "theme": "Appearance",
-    "themeLight": "Light",
-    "themeDark": "Dark",
     "title": "Settings",
     "close": "Close settings",
     "currentSource": "Current Data Source",

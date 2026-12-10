@@ -5,7 +5,6 @@ import {
   agentNames,
   type AgentPaths,
   type DataSourceInfo,
-  type Theme,
 } from "../types/analytics";
 import Icon from "./Icon";
 import type { UpdateStatus } from "./UpdateBanner";
@@ -15,12 +14,10 @@ interface SettingsModalProps {
   customPath: string | null;
   agentPaths: AgentPaths;
   proxyUrl: string | null;
-  theme: Theme;
   onClose: () => void;
   onSave: (
     customPath: string | null,
     proxyUrl: string | null,
-    theme: Theme,
     paths: AgentPaths,
   ) => Promise<void>;
   updateStatus: UpdateStatus;
@@ -42,7 +39,6 @@ export default function SettingsModal({
   customPath,
   agentPaths,
   proxyUrl,
-  theme,
   onClose,
   onSave,
   updateStatus,
@@ -55,7 +51,6 @@ export default function SettingsModal({
   const [paths, setPaths] = useState(agentPaths);
   const [value, setValue] = useState(customPath ?? "");
   const [proxyValue, setProxyValue] = useState(proxyUrl ?? "");
-  const [selectedTheme, setSelectedTheme] = useState(theme);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [appVersion, setAppVersion] = useState("0.1.0");
@@ -86,13 +81,12 @@ export default function SettingsModal({
   async function handleSave(
     path: string | null,
     proxy: string | null,
-    nextTheme: Theme,
     nextPaths = paths,
   ) {
     setSaving(true);
     setError(null);
     try {
-      await onSave(path, proxy, nextTheme, nextPaths);
+      await onSave(path, proxy, nextPaths);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setSaving(false);
@@ -127,21 +121,6 @@ export default function SettingsModal({
             <Icon name="close" size={18} />
           </button>
         </div>
-
-        <label className="mb-4 flex items-center justify-between gap-3 text-sm font-medium text-slate-300">
-          {t("settings.theme")}
-          <select
-            value={selectedTheme}
-            onChange={(e) =>
-              setSelectedTheme(e.target.value === "light" ? "light" : "dark")
-            }
-            disabled={saving}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 focus:border-amber-400 focus:outline-none"
-          >
-            <option value="light">{t("settings.themeLight")}</option>
-            <option value="dark">{t("settings.themeDark")}</option>
-          </select>
-        </label>
 
         <section className="mb-5 rounded-lg border border-slate-800 bg-slate-950 p-3 text-sm">
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">
@@ -313,9 +292,8 @@ export default function SettingsModal({
             onClick={() => {
               setValue("");
               setProxyValue("");
-              setSelectedTheme("dark");
               setPaths({});
-              void handleSave(null, null, "dark", {});
+              void handleSave(null, null, {});
             }}
             disabled={saving}
             className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:opacity-50"
@@ -335,11 +313,7 @@ export default function SettingsModal({
             <button
               type="button"
               onClick={() =>
-                void handleSave(
-                  value.trim() || null,
-                  proxyValue.trim() || null,
-                  selectedTheme,
-                )
+                void handleSave(value.trim() || null, proxyValue.trim() || null)
               }
               disabled={saving}
               className="flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-sm font-medium text-slate-950 hover:bg-amber-300 disabled:opacity-50"

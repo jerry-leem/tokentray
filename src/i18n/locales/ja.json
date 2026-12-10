@@ -17,7 +17,7 @@
     "coverage": "標本数 / 観測数",
     "unclassified": "未分類",
     "formula": "キャッシュヒット率はキャッシュ読み取りを通常入力とキャッシュ読み取りの合計で割った値です。",
-    "rawTitle": "agy の生カウンター · トークン合計から除外",
+    "rawTitle": "Antigravity の生カウンター · トークン合計から除外",
     "input": "入力",
     "filter": "フィルター"
   },
@@ -37,6 +37,8 @@
     "endDate": "終了日"
   },
   "controls": {
+    "switchToLight": "ライトモードに切り替える",
+    "switchToDark": "ダークモードに切り替える",
     "modelFilter": "モデルフィルター",
     "allModels": "すべてのモデル",
     "language": "言語",
@@ -118,9 +120,6 @@
     "ttftAvgTitle": "平均 TTFT: {{value}}"
   },
   "settings": {
-    "theme": "外観モード",
-    "themeLight": "ライト",
-    "themeDark": "ダーク",
     "title": "設定",
     "close": "設定を閉じる",
     "currentSource": "現在のデータソース",

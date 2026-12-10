@@ -34,7 +34,6 @@ import type {
   DateRangePreset,
   AgentId,
   AgentPaths,
-  Theme,
 } from "./types/analytics";
 import AgentBreakdown from "./components/AgentBreakdown";
 import { agentNames } from "./types/analytics";
@@ -130,6 +129,8 @@ export default function App() {
   const { t } = useTranslation();
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [savingPreference, setSavingPreference] = useState(false);
+  const [themeError, setThemeError] = useState<string | null>(null);
   const [report, setReport] = useState<AnalyticsReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -151,6 +152,9 @@ export default function App() {
   const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const theme = settings?.theme ?? "dark";
+  const themeAction = t(
+    theme === "dark" ? "controls.switchToLight" : "controls.switchToDark",
+  );
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -377,6 +381,7 @@ export default function App() {
 
   async function handleLanguageChange(next: string) {
     const normalized = normalizeLanguage(next);
+    setSavingPreference(true);
     try {
       await i18n.changeLanguage(normalized);
       const saved = await invoke<AppSettings>("save_settings", {
@@ -394,13 +399,37 @@ export default function App() {
       }
     } catch {
       // changeLanguage/persistence are best-effort (e.g. preview outside Tauri).
+    } finally {
+      setSavingPreference(false);
+    }
+  }
+
+  async function toggleTheme() {
+    const next: AppSettings = {
+      customPath: null,
+      language: null,
+      proxyUrl: null,
+      ...settings,
+      theme: theme === "dark" ? "light" : "dark",
+    };
+    setSavingPreference(true);
+    setThemeError(null);
+    try {
+      const saved =
+        "__TAURI_INTERNALS__" in window
+          ? await invoke<AppSettings>("save_settings", { settings: next })
+          : next;
+      setSettings(saved);
+    } catch (e) {
+      setThemeError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSavingPreference(false);
     }
   }
 
   async function handleSaveSettings(
     customPath: string | null,
     proxyUrl: string | null,
-    theme: Theme,
     agentPaths: AgentPaths,
   ): Promise<void> {
     const saved = await invoke<AppSettings>("save_settings", {
@@ -510,7 +539,7 @@ export default function App() {
               <option value="">{t("controls.allModels")}</option>
               {(report?.availableModels ?? []).map((model) => (
                 <option key={model} value={model}>
-                  {model}
+                  {model.replace(/^unknown-agy\//, agentNames.agy + "/")}
                 </option>
               ))}
             </select>
@@ -524,6 +553,7 @@ export default function App() {
                   i18n.resolvedLanguage ?? i18n.language,
                 )}
                 onChange={(e) => void handleLanguageChange(e.target.value)}
+                disabled={savingPreference}
                 aria-label={t("controls.language")}
                 className={SELECT_CLASS}
               >
@@ -559,7 +589,25 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => void toggleTheme()}
+              disabled={
+                !settingsLoaded ||
+                savingPreference ||
+                (!settings && "__TAURI_INTERNALS__" in window)
+              }
+              title={themeAction}
+              aria-label={themeAction}
+              className={ICON_BUTTON_CLASS}
+            >
+              <Icon
+                name={theme === "dark" ? "light_mode" : "dark_mode"}
+                size={18}
+              />
+            </button>
+            <button
+              type="button"
               onClick={() => setSettingsOpen(true)}
+              disabled={savingPreference}
               aria-label={t("controls.openSettings")}
               className={ICON_BUTTON_CLASS}
             >
@@ -567,6 +615,11 @@ export default function App() {
             </button>
           </div>
         </div>
+        {themeError && (
+          <p role="alert" className="mt-2 text-right text-xs text-rose-300">
+            {themeError}
+          </p>
+        )}
       </header>
 
       <main className="mx-auto max-w-7xl space-y-4 p-6">
@@ -656,7 +709,6 @@ export default function App() {
           }
           agentPaths={settings?.agentPaths ?? {}}
           proxyUrl={settings?.proxyUrl ?? null}
-          theme={theme}
           onClose={() => setSettingsOpen(false)}
           onSave={handleSaveSettings}
           updateStatus={updateStatus}

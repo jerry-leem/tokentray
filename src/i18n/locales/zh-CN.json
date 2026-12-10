@@ -17,7 +17,7 @@
     "coverage": "样本数 / 观测数",
     "unclassified": "未分类",
     "formula": "缓存命中率为缓存读取量除以未缓存输入与缓存读取量之和。",
-    "rawTitle": "agy 原始计数 · 不计入令牌总量",
+    "rawTitle": "Antigravity 原始计数 · 不计入令牌总量",
     "input": "输入",
     "filter": "筛选"
   },
@@ -37,6 +37,8 @@
     "endDate": "结束日期"
   },
   "controls": {
+    "switchToLight": "切换到浅色模式",
+    "switchToDark": "切换到深色模式",
     "modelFilter": "模型筛选",
     "allModels": "所有模型",
     "language": "语言",
@@ -118,9 +120,6 @@
     "ttftAvgTitle": "平均 TTFT：{{value}}"
   },
   "settings": {
-    "theme": "外观模式",
-    "themeLight": "浅色",
-    "themeDark": "深色",
     "title": "设置",
     "close": "关闭设置",
     "currentSource": "当前数据源",

@@ -17,7 +17,7 @@
     "coverage": "Số mẫu / số quan sát",
     "unclassified": "Chưa phân loại",
     "formula": "Tỷ lệ trúng bộ nhớ đệm bằng lượng đọc đệm chia cho tổng đầu vào chưa lưu đệm và lượng đọc đệm.",
-    "rawTitle": "Bộ đếm thô agy · loại khỏi tổng token",
+    "rawTitle": "Bộ đếm thô Antigravity · loại khỏi tổng token",
     "input": "Đầu vào",
     "filter": "Bộ lọc"
   },
@@ -37,6 +37,8 @@
     "endDate": "Ngày kết thúc"
   },
   "controls": {
+    "switchToLight": "Chuyển sang chế độ sáng",
+    "switchToDark": "Chuyển sang chế độ tối",
     "modelFilter": "Bộ lọc mô hình",
     "allModels": "Tất cả mô hình",
     "language": "Ngôn ngữ",
@@ -118,9 +120,6 @@
     "ttftAvgTitle": "TTFT trung bình: {{value}}"
   },
   "settings": {
-    "theme": "Giao diện",
-    "themeLight": "Sáng",
-    "themeDark": "Tối",
     "title": "Cài đặt",
     "close": "Đóng cài đặt",
     "currentSource": "Nguồn dữ liệu hiện tại",

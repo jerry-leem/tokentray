@@ -5,7 +5,7 @@ export const agentNames = {
   opencode: "OpenCode",
   codex: "Codex",
   claude: "Claude Code",
-  agy: "agy",
+  agy: "Antigravity",
 } as const;
 export type AgentId = keyof typeof agentNames;
 export type AgentPaths = Partial<Record<AgentId, string>>;

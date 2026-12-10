@@ -17,7 +17,7 @@
     "coverage": "표본 수 / 관측 수",
     "unclassified": "미분류",
     "formula": "캐시 적중률은 캐시 읽기를 일반 입력과 캐시 읽기의 합으로 나눈 값입니다.",
-    "rawTitle": "agy 원본 카운터 · 토큰 합계에서 제외",
+    "rawTitle": "Antigravity 원본 카운터 · 토큰 합계에서 제외",
     "input": "입력",
     "filter": "필터"
   },
@@ -37,6 +37,8 @@
     "endDate": "종료 날짜"
   },
   "controls": {
+    "switchToLight": "라이트 모드로 전환",
+    "switchToDark": "다크 모드로 전환",
     "modelFilter": "모델 필터",
     "allModels": "모든 모델",
     "language": "언어",
@@ -118,9 +120,6 @@
     "ttftAvgTitle": "평균 TTFT: {{value}}"
   },
   "settings": {
-    "theme": "화면 모드",
-    "themeLight": "라이트",
-    "themeDark": "다크",
     "title": "설정",
     "close": "설정 닫기",
     "currentSource": "현재 데이터 소스",
