@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.1.5",
+      "date": "2026-12-10",
+      "summary": {
+        "ko": "메인 화면에서 테마 전환 및 Antigravity 표시 이름 적용",
+        "en": "Switch themes from the dashboard and see Antigravity by name"
+      },
+      "changes": [
+        {
+          "type": "changed",
+          "ko": "환경 설정에 있던 라이트·다크 모드 전환을 대시보드 상단의 해·달 버튼으로 옮겼습니다. 선택한 모드는 다음 실행에도 유지됩니다.",
+          "en": "Use the sun or moon button at the top of the dashboard to switch between light and dark modes. TokenTray remembers your choice the next time it opens."
+        },
+        {
+          "type": "changed",
+          "ko": "에이전트 필터, 사용량 표, 경로 설정에서 agy를 Antigravity로 표시합니다. 기존 사용 기록과 데이터 경로는 그대로 사용할 수 있습니다.",
+          "en": "The agent filter, usage tables and path settings now show Antigravity in place of agy. Existing usage records and data paths continue to work."
+        }
+      ]
+    },
+    {
       "version": "0.1.4",
       "date": "2026-12-10",
       "summary": {
