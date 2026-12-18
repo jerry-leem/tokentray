@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "version": "0.1.7",
+      "date": "2026-12-18",
+      "summary": {
+        "ko": "Grok 토큰 사용량 로그 분석 추가",
+        "en": "Add Grok token usage log analysis"
+      },
+      "changes": [
+        {
+          "type": "added",
+          "ko": "Grok CLI 세션 로그(`~/.grok`, `$GROK_HOME` 아래 `sessions/*/*/usage.json`)에서 입력·캐시 읽기·출력·추론 토큰과 요청 수, 비용을 집계하고 `costUsdTicks`를 달러 비용으로 환산했습니다. 대시보드와 차트, 에이전트 필터와 표, 경로 설정, Excel 내보내기에 Grok을 지원합니다.",
+          "en": "Added parsing of Grok CLI session logs (`~/.grok`, `$GROK_HOME`, `sessions/*/*/usage.json`), aggregating input, cache-read, output and reasoning tokens, request counts and cost, with `costUsdTicks` converted to USD. Grok is now available in the dashboard and charts, agent filters and tables, path settings and Excel export."
+        }
+      ]
+    },
+    {
       "version": "0.1.6",
       "date": "2026-12-10",
       "summary": {
