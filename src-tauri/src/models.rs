@@ -38,6 +38,7 @@ pub enum AgentId {
     Codex,
     Claude,
     Agy,
+    Grok,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -91,6 +92,8 @@ pub struct AgentStats {
 pub(crate) struct MessageRecord {
     pub agent_id: AgentId,
     pub request_known: bool,
+    /// Number of model calls represented by this record; `0` defaults to `1`.
+    pub calls: u64,
     pub cost_known: bool,
     pub cache_known: bool,
     pub unclassified: u64,
@@ -317,17 +320,18 @@ impl GroupSums {
             record.cache_read,
             record.cache_write,
         );
+        let weight = record.calls.max(1);
         self.uncached_input += uncached;
         self.cache_read += record.cache_read;
         self.cache_write += record.cache_write;
         self.output += record.output;
         self.reasoning += record.reasoning;
-        self.observations += 1;
-        self.request_count += u64::from(record.request_known);
+        self.observations += weight;
+        self.request_count += if record.request_known { weight } else { 0 };
         self.unclassified += record.unclassified;
-        self.cost_samples += u64::from(record.cost_known);
+        self.cost_samples += if record.cost_known { weight } else { 0 };
         if record.cache_known {
-            self.cache_samples += 1;
+            self.cache_samples += weight;
             self.cache_numerator += record.cache_read;
             self.cache_denominator += record.input + record.cache_read;
         }
@@ -594,6 +598,7 @@ mod tests {
         MessageRecord {
             agent_id: AgentId::Opencode,
             request_known: true,
+            calls: 1,
             cache_known: true,
             cost_known: true,
             unclassified: 0,
@@ -630,6 +635,7 @@ mod tests {
         MessageRecord {
             agent_id: AgentId::Opencode,
             request_known: true,
+            calls: 1,
             cache_known: true,
             cost_known: true,
             unclassified: 0,

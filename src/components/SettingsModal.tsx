@@ -177,7 +177,7 @@ export default function SettingsModal({
           />
         </p>
 
-        {(["codex", "claude", "agy"] as const).map((id) => (
+        {(["codex", "claude", "agy", "grok"] as const).map((id) => (
           <label key={id} className="mt-3 block text-sm text-slate-300">
             {agentNames[id]} · {t("settings.path")}
             <input
@@ -189,6 +189,7 @@ export default function SettingsModal({
                   codex: "~/.codex",
                   claude: "~/.claude",
                   agy: "~/.gemini/antigravity-cli/brain",
+                  grok: "~/.grok",
                 }[id]
               }
               onChange={(e) => setPaths({ ...paths, [id]: e.target.value })}

@@ -1,6 +1,6 @@
 # 여러 코딩 에이전트의 로컬 사용량 분석
 
-현재 지원 대상은 OpenCode, Codex, Claude Code, agy(Antigravity CLI)다. 사용자는 같은 기간에 어떤 에이전트와 모델이 얼마나 많은 토큰을 썼는지 한 화면에서 비교하고, 특정 에이전트만 골라 기존 차트와 Excel에서 확인할 수 있다. 수집은 설치된 에이전트가 남긴 로컬 기록만 읽는다.
+현재 지원 대상은 OpenCode, Codex, Claude Code, agy(Antigravity CLI), Grok이다. 사용자는 같은 기간에 어떤 에이전트와 모델이 얼마나 많은 토큰을 썼는지 한 화면에서 비교하고, 특정 에이전트만 골라 기존 차트와 Excel에서 확인할 수 있다. 수집은 설치된 에이전트가 남긴 로컬 기록만 읽는다.
 
 ## 수집할 원본과 요청의 단위
 
@@ -10,6 +10,7 @@
 | Codex       | `$CODEX_HOME` 또는 `~/.codex` 아래의 `sessions/**/rollout-*.jsonl`, `archived_sessions/`                                            | `event_msg`의 `token_count` 중 새 사용량이 확인된 모델 호출. `session_meta`에서 세션·공급자를, 해당 시점의 `turn_context`에서 모델을 얻는다. |
 | Claude Code | 설정 루트(기본 `~/.claude`)의 `projects/<project>/*.jsonl`과 세션 아래 `subagents/**/agent-*.jsonl`                                 | `assistant`의 `message.usage`가 있는 응답. 같은 요청·메시지에 딸린 텍스트와 도구 블록은 한 응답이다.                                         |
 | agy         | `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/`의 `transcript_full.jsonl`. 없으면 같은 디렉터리의 `transcript.jsonl` | 사용량이 있는 `PLANNER_RESPONSE` 한 단계. 대화 ID와 `step_index`로 갱신된 행을 병합한다.                                                     |
+| Grok        | `$GROK_HOME` 또는 `~/.grok` 아래의 `sessions/*/*/usage.json`                                                                        | 턴별 `modelUsage` 항목(`turns`가 없으면 `session` 요약). 같은 `sessionId`는 최신 `updatedAt` 파일 하나만 채택한다.                          |
 
 이번 설계에서 로컬 표본의 필드 이름을 확인했다. Codex에는 `last_token_usage`와 `total_token_usage`, Claude Code에는 캐시 읽기·생성 카운터, agy에는 `input_tokens`, `output_tokens`, `cache_read_tokens`가 있었다. 이 필드의 존재는 개별 버전과 모델에 따라 달라진다. OS 홈 디렉터리는 런타임에서 구하고, 기본 경로가 다른 설치에는 에이전트별 사용자 경로를 제공한다.
 
@@ -29,6 +30,7 @@
 | Codex       | 표준 OpenAI 사용량에서는 입력에 캐시 읽기가, 출력에 추론이 포함된다. 예를 들어 입력 120(캐시 20), 출력 30(추론 10)이면 합계는 150이다. 쓰기 또는 추론의 포함 방식이 다른 로그는 버전·플래그와 원본 합계로 검증한 경우만 분리한다. |
 | Claude Code | 입력·캐시 읽기·캐시 생성은 서로 별개다. 입력 40, 읽기 60, 생성 10, 출력 15면 합계는 125다. 캐시 생성 TTL별 세부값은 생성 합계에 다시 더하지 않는다. 출력의 추론 상세가 없으면 출력 총량만 쓴다.                                   |
 | agy         | 단계별 호출 기록에서 `input_tokens`는 비캐시 입력, `cache_read_tokens`는 캐시 읽기, `output_tokens`는 출력이다. 세 항목의 합이 총량이며 OpenCode·Claude Code와 같은 기준으로 공통 합계와 차트에 포함한다.             |
+| Grok        | `inputTokens`에 `cachedReadTokens`가, `outputTokens`에 `reasoningTokens`가 포함된다. 합계(`totalTokens`)가 일치할 때 비캐시 입력·캐시 읽기·출력·추론으로 분리하고, `costUsdTicks`는 `1e10`으로 나누어 달러 비용으로 환산한다. |
 
 Codex와 Claude의 기준은 각 공급자의 사용량 정의를 따른다. [OpenAI 사용량 정의](https://developers.openai.com/api/docs/guides/agents-api/observability/) · [Claude 프롬프트 캐싱](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
 

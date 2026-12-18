@@ -1,6 +1,7 @@
 mod agy;
 mod claude;
 mod codex;
+mod grok;
 pub mod legacy_json;
 mod logs;
 pub mod sqlite;
@@ -393,6 +394,7 @@ pub(crate) fn parse_message_value_with_fallback(
     Some(MessageRecord {
         agent_id: crate::models::AgentId::Opencode,
         request_known: true,
+        calls: 1,
         unclassified: 0,
         cache_known: tokens.and_then(|t| json_u64(t, "input")).is_some()
             && cache.and_then(|c| json_u64(c, "read")).is_some(),
@@ -493,6 +495,10 @@ pub fn read_sources(settings: &crate::settings::AppSettings) -> LocalUsage {
                 agy::read,
             ),
         ),
+        (
+            AgentId::Grok,
+            read_logs(AgentId::Grok, Some("GROK_HOME"), ".grok", grok::read),
+        ),
     ] {
         let status = if scan.errors > 0 {
             SourceStatus::Partial
@@ -567,7 +573,7 @@ mod tests {
         use crate::models::AgentId;
         crate::settings::AppSettings {
             custom_path: oc.map(|p| p.to_string_lossy().into_owned()),
-            agent_paths: [AgentId::Codex, AgentId::Claude, AgentId::Agy]
+            agent_paths: [AgentId::Codex, AgentId::Claude, AgentId::Agy, AgentId::Grok]
                 .into_iter()
                 .map(|id| (id, root.join("absent").to_string_lossy().into_owned()))
                 .collect(),
@@ -584,7 +590,7 @@ mod tests {
         let db = root.join("bad.db");
         fs::write(&db, b"invalid SQLite").unwrap();
         let mut settings = test_settings(root, Some(&db));
-        for id in [AgentId::Codex, AgentId::Claude, AgentId::Agy] {
+        for id in [AgentId::Codex, AgentId::Claude, AgentId::Agy, AgentId::Grok] {
             settings
                 .agent_paths
                 .insert(id, root.to_string_lossy().into_owned());
@@ -617,18 +623,43 @@ mod tests {
                 json!({"step_index":1,"type":"PLANNER_RESPONSE","created_at":ts,"model":"shared","input_tokens":15,"cache_read_tokens":30,"output_tokens":2}),
             ],
         );
+        write(
+            "sessions/%2Ftmp%2Fproj/grok-sess/usage.json",
+            vec![json!({
+                "sessionId": "grok-sess",
+                "updatedAt": ts,
+                "turns": [{
+                    "turnNumber": 1,
+                    "endedAt": ts,
+                    "modelUsage": {
+                        "shared": {
+                            "inputTokens": 50,
+                            "outputTokens": 10,
+                            "cachedReadTokens": 20,
+                            "cacheCreationTokens": 0,
+                            "reasoningTokens": 4,
+                            "totalTokens": 60,
+                            "modelCalls": 2,
+                            "costUsdTicks": 10000000000_u64
+                        }
+                    }
+                }]
+            })],
+        );
         let usage = read_sources(&settings);
         let report = usage.report(&Default::default());
-        assert_eq!(report.summary.total_tokens, 322);
-        assert_eq!(report.summary.total_requests, 3);
-        assert_eq!(report.summary.cache_read, 110);
+        assert_eq!(report.summary.total_tokens, 382);
+        assert_eq!(report.summary.total_requests, 5);
+        assert_eq!(report.summary.cache_read, 130);
         assert!(report.raw_usage.is_empty());
         assert_eq!(report.sources[0].status, SourceStatus::Partial);
         assert_eq!(report.sources[3].status, SourceStatus::Ready);
+        assert_eq!(report.sources[4].status, SourceStatus::Ready);
         for (id, tokens) in [
             (AgentId::Codex, 150),
             (AgentId::Claude, 125),
             (AgentId::Agy, 47),
+            (AgentId::Grok, 60),
         ] {
             let scoped = usage.report(&AnalyticsFilter {
                 agent_id: Some(id),

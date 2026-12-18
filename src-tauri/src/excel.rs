@@ -208,6 +208,7 @@ fn build_workbook(report: &AnalyticsReport, labels: &Labels) -> Result<Workbook,
                 AgentId::Codex => "Codex",
                 AgentId::Claude => "Claude Code",
                 AgentId::Agy => "agy",
+                AgentId::Grok => "Grok",
             },
         )?;
         if let Some(a) = report.agents.iter().find(|a| a.agent_id == s.agent_id) {
