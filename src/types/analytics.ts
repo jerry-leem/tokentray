@@ -128,6 +128,11 @@ export interface AnalyticsReport {
   rawUsage: RawUsage[];
   filter: AnalyticsFilter;
   summary: AnalyticsSummary;
+  today: {
+    date: string;
+    summary: AnalyticsSummary;
+    agents: Partial<Record<AgentId, AnalyticsSummary>>;
+  };
   daily: DailyStats[];
   models: ModelStats[];
   availableModels: string[];

@@ -58,6 +58,8 @@
     "warningsCount": "Warnings: {{count}}"
   },
   "kpi": {
+    "selectedPeriod": "Selected period",
+    "today": "Today",
     "processedTokens": "Processed Tokens",
     "processedTokensTitle": "{{processed}} processed tokens · {{total}} total context tokens (incl. cache reads)",
     "processedTokensSub": "Uncached {{input}} · Output {{output}}",

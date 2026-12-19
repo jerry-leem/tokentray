@@ -58,6 +58,8 @@
     "warningsCount": "{{count}} cảnh báo"
   },
   "kpi": {
+    "selectedPeriod": "Khoảng thời gian đã chọn",
+    "today": "Hôm nay",
     "processedTokens": "Token Xử Lý Thực Tế",
     "processedTokensTitle": "{{processed}} token xử lý thực tế · {{total}} token ngữ cảnh tổng (gồm đọc bộ nhớ đệm)",
     "processedTokensSub": "Đầu vào không đệm {{input}} · Đầu ra {{output}}",

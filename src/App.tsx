@@ -74,7 +74,7 @@ function LoadingSkeleton() {
       aria-label={t("state.loadingAnalytics")}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        {Array.from({ length: 6 }, (_, i) => (
+        {Array.from({ length: 12 }, (_, i) => (
           <div
             key={i}
             className="h-24 animate-pulse rounded-xl border border-slate-800 bg-slate-900"
@@ -332,6 +332,16 @@ export default function App() {
     selectedAgent,
     refreshKey,
   ]);
+
+  useEffect(() => {
+    const midnight = new Date();
+    midnight.setHours(24, 0, 0, 0);
+    const timer = window.setTimeout(
+      () => setRefreshKey((k) => k + 1),
+      midnight.getTime() - Date.now(),
+    );
+    return () => window.clearTimeout(timer);
+  }, [refreshKey]);
 
   // Silent update check once at startup (guarded outside Tauri).
   useEffect(() => {
@@ -683,19 +693,52 @@ export default function App() {
           <LoadingSkeleton />
         ) : noDataSource ? (
           <NoDataSourceState onOpenSettings={() => setSettingsOpen(true)} />
-        ) : report && !hasRecords ? (
+        ) : report && !hasRecords && !report.today.summary.observations ? (
           report.rawUsage.length ? null : (
             <NoRecordsState />
           )
-        ) : report ? (
+        ) : report && !error ? (
           <>
-            <KpiCards summary={report.summary} />
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <TokenUsageChart daily={report.daily} />
-              <CacheHitRateChart daily={report.daily} />
-            </div>
-            <PerformanceChart daily={report.daily} />
-            <ModelBreakdown models={report.models} />
+            <section>
+              <h2 className="mb-3 text-sm font-semibold">
+                {t("kpi.selectedPeriod")}
+                <span className="ml-2 text-xs font-normal text-slate-400">
+                  {report.filter.startDate || report.filter.endDate
+                    ? `${report.filter.startDate ?? "…"} – ${report.filter.endDate ?? "…"}`
+                    : t("range.all")}
+                </span>
+              </h2>
+              <KpiCards summary={report.summary} />
+            </section>
+            <section>
+              <h2 className="mb-3 text-sm font-semibold">
+                {t("kpi.today")}
+                <span className="ml-2 text-xs font-normal text-slate-400">
+                  {report.today.date} ·{" "}
+                  {report.filter.agentId
+                    ? agentNames[report.filter.agentId]
+                    : t("agents.all")}
+                </span>
+              </h2>
+              <KpiCards
+                summary={report.today.summary}
+                agents={
+                  report.filter.agentId || !report.today.summary.observations
+                    ? undefined
+                    : report.today.agents
+                }
+              />
+            </section>
+            {hasRecords && (
+              <>
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  <TokenUsageChart daily={report.daily} />
+                  <CacheHitRateChart daily={report.daily} />
+                </div>
+                <PerformanceChart daily={report.daily} />
+                <ModelBreakdown models={report.models} />
+              </>
+            )}
           </>
         ) : null}
       </main>

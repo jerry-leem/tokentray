@@ -58,6 +58,8 @@
     "warningsCount": "{{count}} 个警告"
   },
   "kpi": {
+    "selectedPeriod": "所选时段",
+    "today": "今天",
     "processedTokens": "实际处理 Token",
     "processedTokensTitle": "实际处理 {{processed}} 个 token · 总上下文 {{total}} 个 token（含缓存读取）",
     "processedTokensSub": "非缓存输入 {{input}} · 输出 {{output}}",

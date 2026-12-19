@@ -58,6 +58,8 @@
     "warningsCount": "警告 {{count}}件"
   },
   "kpi": {
+    "selectedPeriod": "選択期間",
+    "today": "今日",
     "processedTokens": "処理済みトークン",
     "processedTokensTitle": "処理済みトークン {{processed}}個 · 総コンテキストトークン {{total}}個(キャッシュ読み取り込み)",
     "processedTokensSub": "非キャッシュ入力 {{input}} · 出力 {{output}}",

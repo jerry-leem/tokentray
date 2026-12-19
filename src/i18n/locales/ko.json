@@ -58,6 +58,8 @@
     "warningsCount": "경고 {{count}}개"
   },
   "kpi": {
+    "selectedPeriod": "선택 기간",
+    "today": "오늘",
     "processedTokens": "실제 처리 토큰",
     "processedTokensTitle": "실제 처리 토큰 {{processed}}개 · 전체 컨텍스트 토큰 {{total}}개(캐시 읽기 포함)",
     "processedTokensSub": "비캐시 입력 {{input}} · 출력 {{output}}",

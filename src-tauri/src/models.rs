@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// Kind of local data source the analytics were loaded from.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -216,6 +217,14 @@ pub struct AnalyticsSummary {
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
+pub struct TodayStats {
+    pub date: String,
+    pub summary: AnalyticsSummary,
+    pub agents: BTreeMap<AgentId, AnalyticsSummary>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct AnalyticsReport {
     pub source: DataSourceInfo,
     pub filter: AnalyticsFilter,
@@ -223,6 +232,7 @@ pub struct AnalyticsReport {
     pub agents: Vec<AgentStats>,
     pub raw_usage: Vec<RawUsage>,
     pub summary: AnalyticsSummary,
+    pub today: TodayStats,
     pub daily: Vec<DailyStats>,
     pub models: Vec<ModelStats>,
     pub available_models: Vec<String>,
@@ -269,25 +279,6 @@ pub fn calculate_cache_hit_rate(cache_read: u64, total_prompt_tokens: u64) -> f6
 
 fn model_key(provider_id: &str, model_id: &str) -> String {
     format!("{provider_id}/{model_id}")
-}
-
-fn record_matches_filter(record: &MessageRecord, filter: &AnalyticsFilter) -> bool {
-    if let Some(start) = &filter.start_date {
-        if record.date.as_str() < start.as_str() {
-            return false;
-        }
-    }
-    if let Some(end) = &filter.end_date {
-        if record.date.as_str() > end.as_str() {
-            return false;
-        }
-    }
-    if let Some(key) = &filter.model_key {
-        if model_key(&record.provider_id, &record.model_id) != *key {
-            return false;
-        }
-    }
-    true
 }
 
 /// Accumulated token sums for one group (a date or a model).
@@ -399,6 +390,60 @@ impl GroupSums {
     fn total_prompt_tokens(&self) -> u64 {
         self.uncached_input + self.cache_read
     }
+
+    fn summary(&self, top_model: Option<String>) -> AnalyticsSummary {
+        AnalyticsSummary {
+            total_tokens: self.total_tokens(),
+            unclassified: self.unclassified,
+            cache_denominator: self.cache_denominator,
+            cache_numerator: self.cache_numerator,
+            processed_tokens: self.processed_tokens(),
+            uncached_input: self.uncached_input,
+            cache_read: self.cache_read,
+            cache_write: self.cache_write,
+            output: self.output,
+            reasoning: self.reasoning,
+            total_prompt_tokens: self.total_prompt_tokens(),
+            overall_cache_hit_rate: calculate_cache_hit_rate(
+                self.cache_numerator,
+                self.cache_denominator,
+            ),
+            observations: self.observations,
+            total_requests: self.request_count,
+            total_cost: (self.cost_samples > 0).then_some(self.cost),
+            top_model,
+            avg_tps: self.avg_tps(),
+            avg_ttft_ms: self.avg_ttft_ms(),
+            median_ttft_ms: self.median_ttft_ms(),
+            tps_sample_count: self.tps_count,
+            ttft_sample_count: self.ttft_samples.len() as u64,
+        }
+    }
+}
+
+#[derive(Default)]
+struct TodayGroup {
+    sums: GroupSums,
+    model_tokens: BTreeMap<String, u64>,
+}
+
+impl TodayGroup {
+    fn add(&mut self, record: &MessageRecord, key: String) {
+        let before = self.sums.total_tokens();
+        self.sums.add(record);
+        *self.model_tokens.entry(key).or_default() += self.sums.total_tokens() - before;
+    }
+
+    fn summary(self) -> AnalyticsSummary {
+        // max_by_key keeps the last tie, so prefer the smallest model key.
+        let top_model = self
+            .model_tokens
+            .into_iter()
+            .rev()
+            .max_by_key(|(_, tokens)| *tokens)
+            .map(|(key, _)| key);
+        self.sums.summary(top_model)
+    }
 }
 
 /// Aggregate parsed records into a full analytics report, applying the
@@ -409,27 +454,44 @@ pub(crate) fn aggregate_records(
     source: DataSourceInfo,
     warnings: Vec<String>,
 ) -> AnalyticsReport {
-    // Available models are collected before model filtering so the UI can
-    // still offer every model seen in the data.
-    let mut available: Vec<String> = records
-        .iter()
-        .filter(|r| filter.agent_id.is_none_or(|id| id == r.agent_id))
-        .map(|r| model_key(&r.provider_id, &r.model_id))
-        .collect();
-    available.sort();
-    available.dedup();
+    let today = chrono::Local::now().date_naive().to_string();
+    aggregate_records_on(records, filter, source, warnings, today)
+}
 
-    let filtered: Vec<&MessageRecord> = records
-        .iter()
-        .filter(|r| filter.agent_id.is_none_or(|id| id == r.agent_id))
-        .filter(|r| record_matches_filter(r, filter))
-        .collect();
-
-    let mut daily_map: std::collections::BTreeMap<&str, GroupSums> = Default::default();
-    let mut model_map: std::collections::BTreeMap<(String, String), GroupSums> = Default::default();
-    let mut agent_map = std::collections::BTreeMap::<AgentId, GroupSums>::new();
+fn aggregate_records_on(
+    records: &[MessageRecord],
+    filter: &AnalyticsFilter,
+    source: DataSourceInfo,
+    warnings: Vec<String>,
+    today: String,
+) -> AnalyticsReport {
+    let mut available = std::collections::BTreeSet::new();
+    let mut today_total = TodayGroup::default();
+    let mut today_agents = BTreeMap::<AgentId, TodayGroup>::new();
+    let mut daily_map: BTreeMap<&str, GroupSums> = Default::default();
+    let mut model_map: BTreeMap<(String, String), GroupSums> = Default::default();
+    let mut agent_map = BTreeMap::<AgentId, GroupSums>::new();
     let mut overall = GroupSums::default();
-    for record in &filtered {
+    for record in records {
+        if filter.agent_id.is_some_and(|id| id != record.agent_id) {
+            continue;
+        }
+        let key = model_key(&record.provider_id, &record.model_id);
+        let matches_model = filter.model_key.as_ref().is_none_or(|k| k == &key);
+        if matches_model && record.date == today {
+            today_total.add(record, key.clone());
+            today_agents
+                .entry(record.agent_id)
+                .or_default()
+                .add(record, key.clone());
+        }
+        available.insert(key);
+        if !matches_model
+            || filter.start_date.as_ref().is_some_and(|d| &record.date < d)
+            || filter.end_date.as_ref().is_some_and(|d| &record.date > d)
+        {
+            continue;
+        }
         daily_map
             .entry(record.date.as_str())
             .or_default()
@@ -518,32 +580,7 @@ pub(crate) fn aggregate_records(
             .then_with(|| a.model_key.cmp(&b.model_key))
     });
 
-    let summary = AnalyticsSummary {
-        total_tokens: overall.total_tokens(),
-        unclassified: overall.unclassified,
-        cache_denominator: overall.cache_denominator,
-        cache_numerator: overall.cache_numerator,
-        processed_tokens: overall.processed_tokens(),
-        uncached_input: overall.uncached_input,
-        cache_read: overall.cache_read,
-        cache_write: overall.cache_write,
-        output: overall.output,
-        reasoning: overall.reasoning,
-        total_prompt_tokens: overall.total_prompt_tokens(),
-        overall_cache_hit_rate: calculate_cache_hit_rate(
-            overall.cache_numerator,
-            overall.cache_denominator,
-        ),
-        observations: overall.observations,
-        total_requests: overall.request_count,
-        total_cost: (overall.cost_samples > 0).then_some(overall.cost),
-        top_model: models.first().map(|m| m.model_key.clone()),
-        avg_tps: overall.avg_tps(),
-        avg_ttft_ms: overall.avg_ttft_ms(),
-        median_ttft_ms: overall.median_ttft_ms(),
-        tps_sample_count: overall.tps_count,
-        ttft_sample_count: overall.ttft_samples.len() as u64,
-    };
+    let summary = overall.summary(models.first().map(|m| m.model_key.clone()));
 
     AnalyticsReport {
         source,
@@ -569,9 +606,17 @@ pub(crate) fn aggregate_records(
             })
             .collect(),
         summary,
+        today: TodayStats {
+            date: today,
+            summary: today_total.summary(),
+            agents: today_agents
+                .into_iter()
+                .map(|(id, group)| (id, group.summary()))
+                .collect(),
+        },
         daily,
         models,
-        available_models: available,
+        available_models: available.into_iter().collect(),
         warnings,
     }
 }
@@ -813,6 +858,77 @@ mod tests {
         assert_eq!(report.daily[0].date, "2026-01-05");
         // available_models still reflects all records.
         assert_eq!(report.available_models, ["anthropic/claude"]);
+    }
+
+    #[test]
+    fn today_matches_one_day_reports_per_agent_outside_selected_range() {
+        let today = "2026-01-09";
+        let records = [
+            record("2026-01-08", "p", "old", 999),
+            record_with("p", "b", today, 60, 40, 0, 0, 0, 0.0),
+            record_with("p", "a", today, 20, 0, 10, 20, 0, 0.0),
+            record("2026-01-09", "p", "a", 50),
+            record_perf(today, "p", "a", Some(200.0), Some(50), Some(1000)),
+            record_perf(today, "p", "a", Some(400.0), Some(10), Some(2000)),
+            MessageRecord {
+                agent_id: AgentId::Codex,
+                ..record(today, "p", "b", 80)
+            },
+            record("2026-01-10", "p", "future", 999),
+        ];
+        let report = |filter: AnalyticsFilter| {
+            aggregate_records_on(&records, &filter, source(), vec![], today.into())
+        };
+        let prior = report(AnalyticsFilter {
+            end_date: Some("2026-01-08".into()),
+            ..Default::default()
+        });
+        assert_eq!(prior.summary.total_tokens, 999);
+        assert_eq!(prior.today.summary.total_tokens, 280);
+        assert_eq!(prior.today.summary.top_model.as_deref(), Some("p/b"));
+        assert_eq!(prior.today.agents.len(), 2);
+        let opencode = &prior.today.agents[&AgentId::Opencode];
+        assert_eq!(opencode.top_model.as_deref(), Some("p/a"));
+        assert_eq!(opencode.processed_tokens, 160);
+        assert_eq!(opencode.avg_tps, Some(20.0));
+        assert_eq!(opencode.median_ttft_ms, Some(300.0));
+        for agent_id in [None, Some(AgentId::Opencode), Some(AgentId::Codex)] {
+            let scoped = report(AnalyticsFilter {
+                agent_id,
+                start_date: Some(today.into()),
+                end_date: Some(today.into()),
+                ..Default::default()
+            });
+            assert_eq!(scoped.today.summary, scoped.summary);
+            if let Some(id) = agent_id {
+                assert_eq!(scoped.today.agents.len(), 1);
+                assert_eq!(prior.today.agents[&id], scoped.summary);
+            }
+        }
+    }
+
+    #[test]
+    fn today_respects_model_filter_even_when_selected_range_is_empty() {
+        let records = [
+            record("2026-01-08", "p", "old", 999),
+            record("2026-01-09", "p", "a", 42),
+            record("2026-01-09", "p", "b", 100),
+        ];
+        let report = |model: &str| {
+            let filter = AnalyticsFilter {
+                end_date: Some("2026-01-07".into()),
+                model_key: Some(model.into()),
+                ..Default::default()
+            };
+            aggregate_records_on(&records, &filter, source(), vec![], "2026-01-09".into())
+        };
+        let filtered = report("p/a");
+        assert!(filtered.daily.is_empty());
+        assert_eq!(filtered.today.summary.processed_tokens, 42);
+        assert_eq!(filtered.today.agents[&AgentId::Opencode].total_tokens, 42);
+        let empty = report("p/old");
+        assert!(empty.today.agents.is_empty());
+        assert_eq!(empty.today.summary, empty.summary);
     }
 
     #[test]
