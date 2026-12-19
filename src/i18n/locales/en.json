@@ -152,7 +152,8 @@
     "errorMessage": "Update failed: {{error}}",
     "checking": "Checking for updates…",
     "availableShort": "Version {{version}} is available",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "updateInSettings": "Update in Settings"
   },
   "changelog": {
     "title": "Release Notes",

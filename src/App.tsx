@@ -348,7 +348,10 @@ export default function App() {
     Promise.all([
       listen("tray-refresh", () => setRefreshKey((k) => k + 1)),
       listen("tray-open-settings", () => setSettingsOpen(true)),
-      listen("tray-check-updates", () => void checkForUpdatesRef.current(true)),
+      listen("tray-check-updates", () => {
+        setSettingsOpen(true);
+        void checkForUpdatesRef.current(true);
+      }),
       listen<string>("tray-language-changed", (event) => {
         const next = normalizeLanguage(event.payload);
         void i18n.changeLanguage(next);
@@ -624,16 +627,12 @@ export default function App() {
 
       <main className="mx-auto max-w-7xl space-y-4 p-6">
         {!bannerDismissed &&
-          updateStatus !== "idle" &&
-          updateStatus !== "checking" && (
+          !settingsOpen &&
+          (updateStatus === "available" || updateStatus === "downloading") && (
             <UpdateBanner
               status={updateStatus}
               version={availableUpdate?.version ?? null}
-              notes={availableUpdate?.body ?? null}
-              progress={downloadProgress}
-              error={updateError}
-              onInstall={() => void installUpdate()}
-              onRetry={() => void checkForUpdates(true)}
+              onOpenSettings={() => setSettingsOpen(true)}
               onDismiss={() => setBannerDismissed(true)}
             />
           )}
@@ -721,6 +720,9 @@ export default function App() {
             setSettingsOpen(false);
             setChangelogOpen(true);
           }}
+          updateNotes={availableUpdate?.body ?? null}
+          downloadProgress={downloadProgress}
+          onInstallUpdate={() => void installUpdate()}
         />
       )}
 

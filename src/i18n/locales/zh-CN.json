@@ -152,7 +152,8 @@
     "errorMessage": "更新失败：{{error}}",
     "checking": "正在检查更新…",
     "availableShort": "新版本 v{{version}} 可用",
-    "dismiss": "关闭"
+    "dismiss": "关闭",
+    "updateInSettings": "在设置中更新"
   },
   "changelog": {
     "title": "更新日志",

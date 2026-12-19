@@ -152,7 +152,8 @@
     "errorMessage": "업데이트 실패: {{error}}",
     "checking": "업데이트 확인 중…",
     "availableShort": "새 버전 v{{version}} 사용 가능",
-    "dismiss": "닫기"
+    "dismiss": "닫기",
+    "updateInSettings": "설정에서 업데이트"
   },
   "changelog": {
     "title": "업데이트 기록",

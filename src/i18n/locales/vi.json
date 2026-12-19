@@ -152,7 +152,8 @@
     "errorMessage": "Cập nhật thất bại: {{error}}",
     "checking": "Đang kiểm tra bản cập nhật…",
     "availableShort": "Phiên bản v{{version}} đã sẵn sàng",
-    "dismiss": "Đóng"
+    "dismiss": "Đóng",
+    "updateInSettings": "Cập nhật trong Cài đặt"
   },
   "changelog": {
     "title": "Nhật ký cập nhật",

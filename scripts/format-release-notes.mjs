@@ -45,9 +45,9 @@ function buildNotes(version) {
     .find((entry) => entry && entry.version === version);
   if (!release) return FALLBACK;
   return [
-    ...renderSection('English', 'en', release, EN_LABELS),
-    '',
     ...renderSection('한국어', 'ko', release, KO_LABELS),
+    '',
+    ...renderSection('English', 'en', release, EN_LABELS),
     '',
     '---',
     '',
